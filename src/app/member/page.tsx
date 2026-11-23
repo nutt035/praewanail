@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
-import { Search, Trophy, Phone, User, Calendar, Star, Sparkles, ChevronLeft, CreditCard, Gift, Loader2, Clock, Plus } from "lucide-react";
+import { Search, Trophy, Phone, User, Calendar, Star, Sparkles, ChevronLeft, CreditCard, Gift, Loader2, Clock, Plus, Award } from "lucide-react";
 import toast, { Toaster } from "react-hot-toast";
 import { Reward, CustomerCoupon, Customer, ShopSettings, settingsToMap, DEFAULT_SETTINGS, PUBLIC_SHOP_SETTING_KEYS, Review } from "@/lib/types";
 import liff from "@line/liff";
@@ -423,10 +423,12 @@ function MemberContent() {
   // คำนวณระดับสมาชิก
   const points = customer?.points || 0;
   let tier = "Classic";
-  let tierColor = "from-rose-300 via-pink-400 to-rose-400";
-  let textColor = "text-rose-900";
-  const badgeColor = "bg-rose-100 text-rose-700";
-  const iconColor = "text-rose-100";
+  let tierBg = "bg-gradient-to-br from-[#FFF5F8] via-[#FFEBF1] to-[#FAD4DF]";
+  let tierBorder = "border border-[#FCD6DF]";
+  let tierText = "text-[#2C1E23]";
+  let tierSubtext = "text-[#825B66]";
+  let tierBadge = "bg-white/85 text-[#D4496B] border border-[#FCD6DF]";
+  let tierIcon = "text-[#E86A82]";
 
   try {
     const tiers = JSON.parse(settings.membership_tiers || "[]");
@@ -436,14 +438,26 @@ function MemberContent() {
     if (currentTier) {
       tier = currentTier.name;
       if (tier.toLowerCase().includes("gold")) {
-        tierColor = "from-yellow-300 via-amber-400 to-yellow-500";
-        textColor = "text-yellow-900";
+        tierBg = "bg-gradient-to-br from-[#FFFDF5] via-[#FEF3C7] to-[#FDE68A]";
+        tierBorder = "border border-[#FCD34D]";
+        tierText = "text-[#78350F]";
+        tierSubtext = "text-[#92400E]";
+        tierBadge = "bg-white/85 text-[#B45309] border border-[#FCD34D]";
+        tierIcon = "text-[#D97706]";
       } else if (tier.toLowerCase().includes("silver")) {
-        tierColor = "from-gray-300 via-slate-300 to-gray-400";
-        textColor = "text-slate-800";
+        tierBg = "bg-gradient-to-br from-[#F8FAFC] via-[#F1F5F9] to-[#E2E8F0]";
+        tierBorder = "border border-[#CBD5E1]";
+        tierText = "text-[#1E293B]";
+        tierSubtext = "text-[#64748B]";
+        tierBadge = "bg-white/85 text-[#475569] border border-[#CBD5E1]";
+        tierIcon = "text-[#94A3B8]";
       } else if (tier.toLowerCase().includes("platinum") || tier.toLowerCase().includes("diamond")) {
-        tierColor = "from-purple-400 via-violet-500 to-purple-600";
-        textColor = "text-white";
+        tierBg = "bg-gradient-to-br from-[#FAF5FF] via-[#F3E8FF] to-[#E9D5FF]";
+        tierBorder = "border border-[#D8B4FE]";
+        tierText = "text-[#581C87]";
+        tierSubtext = "text-[#7E22CE]";
+        tierBadge = "bg-white/85 text-[#6B21A8] border border-[#D8B4FE]";
+        tierIcon = "text-[#A855F7]";
       }
     }
   } catch (e) { console.error("Tier calc error:", e); }
@@ -451,113 +465,113 @@ function MemberContent() {
 
 
   return (
-    <div className="min-h-screen bg-[#FDF2F8] selection:bg-pink-200 pb-20">
+    <div className="min-h-screen bg-[#FFF8FA] text-[#2C1E23] font-sans selection:bg-[#FCE4EC] pb-24">
       <Toaster position="top-center" toastOptions={{ className: "text-sm font-medium" }} />
       
       {/* Header */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-pink-100 sticky top-0 z-50 isolate">
-        <div className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-5 py-4 flex items-center gap-3">
-          <Link href="/" className="w-8 h-8 rounded-xl bg-pink-50 flex items-center justify-center text-rose-400 hover:bg-pink-100 transition-colors">
+      <header className="bg-white/95 backdrop-blur-md border-b border-[#FAD4DF] sticky top-0 z-50">
+        <div className="max-w-md mx-auto px-5 py-4 flex items-center gap-3">
+          <Link href="/" className="w-9 h-9 rounded-full bg-white border border-[#FAD4DF] flex items-center justify-center text-[#D4496B] hover:bg-[#FFF0F4] transition-colors shadow-2xs">
             <ChevronLeft size={18} />
           </Link>
           <div className="flex-1">
-            <p className="text-sm font-bold text-brand-dark">ระบบสมาชิก</p>
-            <p className="text-[10px] text-slate-400">เช็คแต้มสะสม & สิทธิพิเศษ</p>
+            <p className="text-sm font-semibold text-[#2C1E23]">บัตรสะสมแต้ม</p>
+            <p className="text-[11px] text-[#825B66]">เช็คแต้มสะสม & สิทธิพิเศษ</p>
           </div>
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 flex items-center justify-center shadow-sm">
-            <Star size={15} className="text-white fill-white" />
+          <div className="w-8 h-8 rounded-xl bg-[#FFF0F4] border border-[#FCD6DF] flex items-center justify-center text-[#D4496B]">
+            <Award size={16} />
           </div>
         </div>
       </header>
 
-      <main className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-5 py-8">
+      <main className="max-w-md mx-auto px-5 py-6">
         
         {isRegistering || isUpdatingInfo ? (
-          <div className="space-y-6 animate-slide-up">
-            <div className="text-center space-y-2 mb-8">
-              <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+          <div className="space-y-5 animate-slide-up">
+            <div className="text-center space-y-1 mb-6">
+              <h1 className="text-xl font-semibold text-[#2C1E23] tracking-tight">
                 {isUpdatingInfo ? "อัปเดตข้อมูลส่วนตัว" : "สมัครสมาชิกใหม่"}
               </h1>
-              <p className="text-sm text-gray-500">กรอกข้อมูลให้ครบถ้วนเพื่อรับสิทธิพิเศษ</p>
+              <p className="text-xs text-[#825B66]">กรอกข้อมูลเพื่อรับสิทธิประโยชน์และสะสมแต้ม</p>
             </div>
-            <form onSubmit={handleRegisterOrUpdate} className="bg-white rounded-[2rem] shadow-sm border border-pink-100 p-6 space-y-5">
+            <form onSubmit={handleRegisterOrUpdate} className="bg-white rounded-2xl shadow-2xs border border-[#FAD4DF] p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">ชื่อ-นามสกุล / ชื่อเล่น</label>
+                <label className="block text-xs font-medium text-[#2C1E23] mb-1.5 ml-0.5">ชื่อ-นามสกุล / ชื่อเล่น</label>
                 <div className="relative">
-                  <User size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input type="text" value={regName} onChange={e => setRegName(e.target.value)} required className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-pink-400 outline-none transition-all font-medium text-slate-700" placeholder="ชื่อของคุณ" />
+                  <User size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#825B66]" />
+                  <input type="text" value={regName} onChange={e => setRegName(e.target.value)} required className="w-full pl-9 pr-3.5 py-3 bg-[#FFF8FA] border border-[#FAD4DF] rounded-xl focus:ring-1 focus:ring-[#E86A82] outline-none text-xs font-medium text-[#2C1E23] placeholder:text-[#B89DA4]" placeholder="ชื่อของคุณ" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">เบอร์โทรศัพท์ (ถ้ามี)</label>
+                <label className="block text-xs font-medium text-[#2C1E23] mb-1.5 ml-0.5">เบอร์โทรศัพท์ (ถ้ามี)</label>
                 <div className="relative">
-                  <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value)} className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-pink-400 outline-none transition-all font-medium text-slate-700" placeholder="08X-XXX-XXXX" />
+                  <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#825B66]" />
+                  <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value)} className="w-full pl-9 pr-3.5 py-3 bg-[#FFF8FA] border border-[#FAD4DF] rounded-xl focus:ring-1 focus:ring-[#E86A82] outline-none text-xs font-medium text-[#2C1E23] placeholder:text-[#B89DA4]" placeholder="08X-XXX-XXXX" />
                 </div>
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">วัน/เดือน/ปีเกิด (เพื่อรับสิทธิพิเศษ)</label>
+                <label className="block text-xs font-medium text-[#2C1E23] mb-1.5 ml-0.5">วัน/เดือน/ปีเกิด (เพื่อรับสิทธิพิเศษวันเกิด)</label>
                 <div className="relative">
-                  <Calendar size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-                  <input type="date" value={regBirthdate} onChange={e => setRegBirthdate(e.target.value)} required className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-pink-400 outline-none transition-all font-medium text-slate-700" />
+                  <Calendar size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#825B66]" />
+                  <input type="date" value={regBirthdate} onChange={e => setRegBirthdate(e.target.value)} required className="w-full pl-9 pr-3.5 py-3 bg-[#FFF8FA] border border-[#FAD4DF] rounded-xl focus:ring-1 focus:ring-[#E86A82] outline-none text-xs font-medium text-[#2C1E23]" />
                 </div>
               </div>
-              <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-rose-400 to-pink-500 hover:to-pink-600 text-white font-bold py-4 px-4 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2">
-                {loading ? <><Loader2 size={18} className="animate-spin" /> กำลังบันทึก...</> : "บันทึกข้อมูล"}
+              <button type="submit" disabled={loading} className="w-full bg-[#E86A82] hover:bg-[#D95770] text-white font-medium text-xs tracking-wide py-3.5 px-4 rounded-xl shadow-xs transition-all flex items-center justify-center gap-2">
+                {loading ? <><Loader2 size={16} className="animate-spin" /> กำลังบันทึก...</> : "บันทึกข้อมูลสมาชิก"}
               </button>
               {isRegistering && (
-                <button type="button" onClick={() => setIsRegistering(false)} className="w-full mt-3 text-sm text-slate-400 font-bold hover:text-slate-600 transition-colors">
+                <button type="button" onClick={() => setIsRegistering(false)} className="w-full mt-2 text-xs text-[#825B66] font-medium hover:text-[#D4496B] transition-colors py-1">
                   ยกเลิก / กลับไปเข้าสู่ระบบ
                 </button>
               )}
             </form>
           </div>
         ) : !customer ? (
-          <div className="space-y-6 animate-fade-in">
-            <div className="text-center space-y-2 mb-8">
-              <div className="w-20 h-20 bg-gradient-to-br from-rose-100 to-pink-200 rounded-[2rem] flex items-center justify-center mx-auto mb-4 shadow-inner">
-                <Trophy className="text-rose-500 w-10 h-10" />
+          <div className="space-y-5 animate-fade-in">
+            <div className="text-center space-y-1 mb-6">
+              <div className="w-14 h-14 bg-[#FFF0F4] border border-[#FCD6DF] rounded-2xl flex items-center justify-center mx-auto mb-3.5 shadow-2xs text-[#D4496B]">
+                <Trophy className="w-7 h-7" />
               </div>
-              <h1 className="text-2xl font-black text-gray-900 tracking-tight">
+              <h1 className="text-xl font-semibold text-[#2C1E23] tracking-tight">
                 {linkLineId ? "ผูกบัญชี LINE" : "เข้าสู่ระบบสมาชิก"}
               </h1>
-              <p className="text-sm text-gray-500">
-                {linkLineId ? `คุณ ${linkName || ""} กรุณากรอกเบอร์โทรที่เคยใช้บริการเพื่อผูกบัญชี` : "กรอกเบอร์โทรศัพท์หรือเข้าสู่ระบบด้วย LINE"}
+              <p className="text-xs text-[#825B66]">
+                {linkLineId ? `คุณ ${linkName || ""} กรุณากรอกเบอร์โทรที่เคยใช้บริการเพื่อผูกบัญชี` : "ล็อกอินด้วย LINE หรือกรอกเบอร์โทรที่ใช้จองคิว"}
               </p>
             </div>
 
             {!linkLineId && (
-              <button onClick={handleLiffLogin} disabled={loading} className="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-4 px-4 rounded-2xl shadow-lg shadow-green-200/50 transition-all flex items-center justify-center gap-2 active:scale-[0.98] mb-4">
-                {loading ? <Loader2 size={24} className="animate-spin" /> : (
+              <button onClick={handleLiffLogin} disabled={loading} className="w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-medium text-xs tracking-wide py-3.5 px-4 rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 active:scale-[0.99] mb-4">
+                {loading ? <Loader2 size={18} className="animate-spin" /> : (
                   <>
-                    <svg viewBox="0 0 24 24" className="w-6 h-6 fill-white">
+                    <svg viewBox="0 0 24 24" className="w-5 h-5 fill-white">
                       <path d="M22.28 11.23c0-4.88-4.9-8.86-10.9-8.86C5.37 2.37.47 6.35.47 11.23c0 4.38 3.93 8.09 9.17 8.76.36.08.85.24.97.55.11.28.07.7.03 1.09l-.15 1c-.04.28-.21 1.09.96.6 1.17-.49 6.29-3.7 8.65-6.39 1.4-1.63 2.18-3.47 2.18-5.61z"/>
                     </svg>
-                    ล็อกอินด้วย LINE
+                    เข้าสู่ระบบด้วย LINE (สะสมแต้มอัตโนมัติ)
                   </>
                 )}
               </button>
             )}
 
-            <div className="flex items-center gap-4 my-6">
-              <div className="flex-1 h-px bg-pink-100"></div>
-              <span className="text-xs font-bold text-pink-300 uppercase">หรือ</span>
-              <div className="flex-1 h-px bg-pink-100"></div>
+            <div className="flex items-center gap-3 my-4">
+              <div className="flex-1 h-px bg-[#FAD4DF]"></div>
+              <span className="text-[11px] font-medium text-[#B89DA4]">หรือกรอกเบอร์โทรศัพท์</span>
+              <div className="flex-1 h-px bg-[#FAD4DF]"></div>
             </div>
 
-            <form onSubmit={handleSearch} className="bg-white rounded-[2rem] shadow-sm border border-pink-100 p-6 space-y-5">
+            <form onSubmit={handleSearch} className="bg-white rounded-2xl shadow-2xs border border-[#FAD4DF] p-5 space-y-4">
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 ml-1">
-                  เบอร์โทรศัพท์
+                <label className="block text-xs font-medium text-[#2C1E23] mb-1.5 ml-0.5">
+                  เบอร์โทรศัพท์ที่ใช้จองคิว
                 </label>
                 <div className="relative">
-                  <Phone size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <Phone size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#825B66]" />
                   <input
                     type="tel"
                     placeholder="08X-XXX-XXXX"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-pink-400 focus:border-transparent outline-none transition-all font-medium text-slate-700"
+                    className="w-full pl-9 pr-3.5 py-3 bg-[#FFF8FA] border border-[#FAD4DF] rounded-xl focus:ring-1 focus:ring-[#E86A82] outline-none text-xs font-medium text-[#2C1E23] placeholder:text-[#B89DA4]"
                     required
                   />
                 </div>
@@ -565,12 +579,12 @@ function MemberContent() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-gradient-to-r from-rose-400 to-pink-500 hover:to-pink-600 text-white font-bold py-4 px-4 rounded-2xl shadow-lg shadow-pink-200/50 transition-all flex items-center justify-center gap-2 disabled:opacity-70 active:scale-[0.98]"
+                className="w-full bg-[#E86A82] hover:bg-[#D95770] text-white font-medium text-xs tracking-wide py-3.5 px-4 rounded-xl shadow-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.99]"
               >
                 {loading ? (
-                  <><Loader2 size={18} className="animate-spin" /> กำลังตรวจสอบ...</>
+                  <><Loader2 size={16} className="animate-spin" /> กำลังตรวจสอบข้อมูล...</>
                 ) : (
-                  <><Search size={18} /> เข้าสู่ระบบ</>
+                  <><Search size={15} /> ตรวจสอบบัตรสมาชิก</>
                 )}
               </button>
             </form>
@@ -578,42 +592,44 @@ function MemberContent() {
         ) : (
           <div className="space-y-6 animate-slide-up">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900">บัตรสมาชิกของคุณ</h2>
+              <div>
+                <h2 className="text-base font-semibold text-[#2C1E23]">บัตรสมาชิกของคุณ</h2>
+                <p className="text-xs text-[#825B66]">สถานะและสิทธิประโยชน์สะสมแต้ม</p>
+              </div>
               <button onClick={() => {
                 setCustomer(null); 
                 setPhone(""); 
                 document.cookie = "customer_phone=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
                 document.cookie = "customer_id=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;";
-              }} className="text-xs font-bold text-rose-500 bg-rose-50 px-3 py-1.5 rounded-full hover:bg-rose-100 transition-colors">
+              }} className="text-xs font-medium text-[#D4496B] bg-[#FFF0F4] hover:bg-[#FAD4DF] px-3.5 py-1.5 rounded-full border border-[#FCD6DF] transition-colors">
                 ออกจากระบบ
               </button>
             </div>
 
-            {/* Member Card - Glassmorphism */}
-            <div className={`relative overflow-hidden rounded-[2rem] p-6 shadow-xl bg-gradient-to-br ${tierColor} transform transition-transform hover:scale-[1.02] duration-300`}>
-              <div className="absolute top-0 right-0 w-64 h-64 bg-white/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
-              <div className="absolute bottom-0 left-0 w-48 h-48 bg-black/5 rounded-full blur-2xl translate-y-1/3 -translate-x-1/4"></div>
-
-              <div className="relative z-10">
-                <div className="flex justify-between items-start mb-8">
+            {/* Member Card */}
+            <div className={`relative overflow-hidden rounded-2xl p-6 shadow-2xs ${tierBg} ${tierBorder} transition-transform`}>
+              <div className="relative z-10 flex flex-col justify-between min-h-[160px]">
+                <div className="flex justify-between items-start">
                   <div>
-                    <p className={`text-xs font-bold uppercase tracking-widest ${textColor} opacity-80 mb-1`}>Member Card</p>
-                    <h3 className={`text-2xl font-black ${textColor} tracking-tight`}>{customer.name}</h3>
+                    <span className={`text-[10px] font-semibold uppercase tracking-wider ${tierSubtext}`}>Antoinette Nail Membership</span>
+                    <h3 className={`text-xl font-bold ${tierText} mt-0.5 tracking-tight`}>{customer.name}</h3>
                   </div>
-                  <div className={`px-3 py-1.5 rounded-full text-xs font-black backdrop-blur-md bg-white/30 ${textColor} shadow-sm border border-white/20 flex items-center gap-1`}>
+                  <div className={`px-2.5 py-1 rounded-full text-xs font-semibold ${tierBadge} flex items-center gap-1 shadow-2xs`}>
                     <Sparkles size={12} /> {tier}
                   </div>
                 </div>
 
-                <div className="flex items-end justify-between">
+                <div className="flex items-end justify-between pt-6 border-t border-black/5 mt-4">
                   <div>
-                    <p className={`text-[10px] uppercase font-bold ${textColor} opacity-70 mb-1`}>แต้มสะสม</p>
+                    <p className={`text-[11px] font-medium ${tierSubtext} mb-0.5`}>แต้มสะสมปัจจุบัน</p>
                     <div className="flex items-baseline gap-1">
-                      <span className={`text-5xl font-black ${textColor}`}>{points}</span>
-                      <span className={`text-sm font-bold ${textColor} opacity-80`}>pts</span>
+                      <span className={`text-4xl font-extrabold ${tierText} tracking-tight`}>{points.toLocaleString("th-TH")}</span>
+                      <span className={`text-xs font-semibold ${tierSubtext}`}>คะแนน</span>
                     </div>
                   </div>
-                  <CreditCard size={48} className={`${iconColor} opacity-50`} />
+                  <div className="w-11 h-11 rounded-xl bg-white/60 backdrop-blur-xs border border-white/60 flex items-center justify-center">
+                    <CreditCard size={22} className={tierIcon} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -622,31 +638,31 @@ function MemberContent() {
             {pointsHistory.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-                    <Clock size={16} className="text-blue-500" /> ประวัติแต้มสะสม
+                  <h4 className="font-semibold text-[#2C1E23] text-sm flex items-center gap-2">
+                    <Clock size={16} className="text-[#E86A82]" /> ประวัติแต้มสะสม
                   </h4>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">ล่าสุด {pointsHistory.length} รายการ</span>
+                  <span className="text-[11px] text-[#825B66]">ล่าสุด {pointsHistory.length} รายการ</span>
                 </div>
-                <div className="bg-white rounded-[2rem] border border-pink-100 overflow-hidden divide-y divide-pink-50">
+                <div className="bg-white rounded-2xl border border-[#FAD4DF] overflow-hidden divide-y divide-[#FFF0F4] shadow-2xs">
                   {pointsHistory.slice(0, 5).map((item) => (
-                    <div key={item.id} className="p-4 flex items-center justify-between hover:bg-slate-50 transition-colors">
+                    <div key={item.id} className="p-3.5 flex items-center justify-between hover:bg-[#FFF8FA] transition-colors">
                       <div className="flex items-center gap-3">
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${item.type === "earn" ? "bg-emerald-50 text-emerald-500" : "bg-rose-50 text-rose-500"}`}>
-                          {item.type === "earn" ? <Plus size={18} /> : <Gift size={18} />}
+                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${item.type === "earn" ? "bg-emerald-50 text-emerald-600 border border-emerald-100" : "bg-[#FFF0F4] text-[#D4496B] border border-[#FCD6DF]"}`}>
+                          {item.type === "earn" ? <Plus size={16} /> : <Gift size={16} />}
                         </div>
                         <div>
-                          <p className="text-sm font-bold text-slate-700">{item.title}</p>
-                          <p className="text-[10px] text-slate-400">{new Date(item.date).toLocaleDateString("th-TH", { day: 'numeric', month: 'short', year: '2-digit' })} · {new Date(item.date).toLocaleTimeString("th-TH", { hour: '2-digit', minute: '2-digit' })} น.</p>
+                          <p className="text-xs font-medium text-[#2C1E23]">{item.title}</p>
+                          <p className="text-[10px] text-[#825B66]">{new Date(item.date).toLocaleDateString("th-TH", { day: 'numeric', month: 'short', year: '2-digit' })} · {new Date(item.date).toLocaleTimeString("th-TH", { hour: '2-digit', minute: '2-digit' })} น.</p>
                         </div>
                       </div>
-                      <div className={`font-black text-sm ${item.type === "earn" ? "text-emerald-500" : "text-rose-500"}`}>
+                      <div className={`font-semibold text-xs ${item.type === "earn" ? "text-emerald-600" : "text-[#D4496B]"}`}>
                         {item.type === "earn" ? "+" : ""}{item.points} pts
                       </div>
                     </div>
                   ))}
                   {pointsHistory.length > 5 && (
-                    <div className="p-3 text-center">
-                      <p className="text-[10px] text-slate-300 font-bold uppercase tracking-widest">ดูประวัติทั้งหมดได้ที่หน้าร้าน</p>
+                    <div className="p-2.5 text-center bg-[#FFF8FA]/50">
+                      <p className="text-[11px] text-[#825B66]">ดูประวัติทั้งหมดได้ที่หน้าร้าน</p>
                     </div>
                   )}
                 </div>
@@ -656,19 +672,19 @@ function MemberContent() {
             {/* My Coupons */}
             {myCoupons.length > 0 && (
               <div className="space-y-3">
-                <h4 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-                  <Gift size={16} className="text-rose-500" /> คูปองของฉัน
+                <h4 className="font-semibold text-[#2C1E23] text-sm flex items-center gap-2">
+                  <Gift size={16} className="text-[#E86A82]" /> คูปองของฉัน
                 </h4>
-                <div className="grid gap-3">
+                <div className="grid gap-2.5">
                   {myCoupons.map(coupon => (
-                    <div key={coupon.id} className="bg-gradient-to-r from-rose-50 to-pink-50 rounded-2xl p-4 border border-rose-100 flex items-center gap-4 relative overflow-hidden">
-                      <div className="absolute top-0 left-0 w-1.5 h-full bg-rose-400"></div>
-                      <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center text-rose-400 font-bold text-xl shadow-sm shrink-0">
+                    <div key={coupon.id} className="bg-white rounded-2xl p-4 border border-[#FAD4DF] shadow-2xs flex items-center gap-3.5 relative overflow-hidden">
+                      <div className="absolute top-0 left-0 w-1.5 h-full bg-[#E86A82]"></div>
+                      <div className="w-10 h-10 bg-[#FFF0F4] border border-[#FCD6DF] rounded-xl flex items-center justify-center text-[#D4496B] font-bold text-base shrink-0">
                         %
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-bold text-gray-900 truncate">{coupon.rewards?.title}</p>
-                        <p className="text-[10px] text-gray-500 mt-0.5">แจ้งแอดมินตอนชำระเงินเพื่อใช้คูปองนี้</p>
+                        <p className="font-semibold text-[#2C1E23] text-xs truncate">{coupon.rewards?.title}</p>
+                        <p className="text-[11px] text-[#825B66] mt-0.5">แจ้งช่างตอนชำระเงินที่ร้านเพื่อใช้คูปองนี้</p>
                       </div>
                     </div>
                   ))}
@@ -678,35 +694,35 @@ function MemberContent() {
 
             {/* Rewards Catalog */}
             <div className="space-y-3">
-              <h4 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-                <Star size={16} className="text-amber-500" /> แลกของรางวัล
+              <h4 className="font-semibold text-[#2C1E23] text-sm flex items-center gap-2">
+                <Star size={16} className="text-amber-500 fill-amber-500" /> แลกของรางวัล
               </h4>
               <div className="grid gap-3">
                 {rewards.length === 0 ? (
-                  <div className="text-center p-6 bg-white rounded-2xl border border-dashed border-pink-200">
-                    <p className="text-sm text-slate-400">ยังไม่มีของรางวัลให้แลกในขณะนี้</p>
+                  <div className="text-center p-6 bg-white rounded-2xl border border-dashed border-[#FAD4DF]">
+                    <p className="text-xs text-[#825B66]">ยังไม่มีรายการของรางวัลให้แลกในขณะนี้</p>
                   </div>
                 ) : (
                   rewards.map(reward => {
                     const canRedeem = points >= reward.points_required;
                     return (
-                      <div key={reward.id} className={`bg-white rounded-2xl p-4 border transition-all ${canRedeem ? "border-amber-200 shadow-sm" : "border-gray-100 opacity-70"}`}>
-                        <div className="flex justify-between items-start mb-2">
+                      <div key={reward.id} className={`bg-white rounded-2xl p-4 border transition-all shadow-2xs ${canRedeem ? "border-[#FAD4DF]" : "border-[#F0E6EA] opacity-75"}`}>
+                        <div className="flex justify-between items-start mb-2.5">
                           <div>
-                            <p className="font-bold text-gray-900">{reward.title}</p>
-                            {reward.description && <p className="text-[10px] text-gray-500 mt-0.5">{reward.description}</p>}
+                            <p className="font-semibold text-[#2C1E23] text-xs">{reward.title}</p>
+                            {reward.description && <p className="text-[11px] text-[#825B66] mt-0.5">{reward.description}</p>}
                           </div>
-                          <div className={`px-2 py-1 rounded-lg text-[10px] font-bold ${canRedeem ? "bg-amber-100 text-amber-700" : "bg-gray-100 text-gray-500"}`}>
+                          <div className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${canRedeem ? "bg-[#FFF0F4] text-[#D4496B] border border-[#FCD6DF]" : "bg-slate-100 text-slate-500"}`}>
                             ใช้ {reward.points_required} แต้ม
                           </div>
                         </div>
                         <button 
                           onClick={() => handleRedeem(reward)}
                           disabled={!canRedeem || redeeming}
-                          className={`w-full py-2 rounded-xl text-xs font-bold transition-all ${
+                          className={`w-full py-2.5 rounded-xl text-xs font-medium transition-all ${
                             canRedeem 
-                              ? "bg-gray-900 text-white hover:bg-gray-800 shadow-md" 
-                              : "bg-gray-100 text-gray-400 cursor-not-allowed"
+                              ? "bg-[#E86A82] hover:bg-[#D95770] text-white shadow-2xs active:scale-[0.99]" 
+                              : "bg-slate-100 text-slate-400 cursor-not-allowed"
                           }`}
                         >
                           {canRedeem ? "แลกคูปองนี้" : `ขาดอีก ${reward.points_required - points} แต้ม`}
@@ -719,19 +735,19 @@ function MemberContent() {
             </div>
 
             {/* เขียนรีวิว */}
-            <div className="bg-white rounded-2xl border border-pink-100 overflow-hidden p-5 shadow-sm">
-              <h4 className="font-bold text-gray-900 text-sm mb-4 flex items-center gap-2">
-                <Star size={16} className="text-pink-500 fill-pink-500" />
+            <div className="bg-white rounded-2xl border border-[#FAD4DF] overflow-hidden p-5 shadow-2xs space-y-4">
+              <h4 className="font-semibold text-[#2C1E23] text-sm flex items-center gap-2">
+                <Star size={16} className="text-[#E86A82] fill-[#E86A82]" />
                 รีวิวความประทับใจ
               </h4>
               {hasReviewed ? (
-                <div className="bg-pink-50 text-rose-500 p-4 rounded-xl text-center text-sm font-medium">
-                  ขอบคุณสำหรับรีวิวของคุณค่ะ! 💕
+                <div className="bg-[#FFF0F4] text-[#D4496B] border border-[#FCD6DF] p-4 rounded-xl text-center text-xs font-medium">
+                  ขอบคุณสำหรับรีวิวของคุณค่ะ 💕 ความคิดเห็นของคุณช่วยให้เราพัฒนาบริการให้ดียิ่งขึ้น
                 </div>
               ) : (
                 <form onSubmit={handleSubmitReview} className="space-y-4">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">ให้คะแนนร้านเรา</label>
+                    <label className="block text-xs font-medium text-[#2C1E23] mb-2">ให้คะแนนร้านทำเล็บของเรา</label>
                     <div className="flex gap-2">
                       {[1, 2, 3, 4, 5].map((star) => (
                         <button
@@ -739,67 +755,67 @@ function MemberContent() {
                           type="button"
                           onClick={() => setRating(star)}
                           className={`w-10 h-10 rounded-xl flex items-center justify-center transition-all ${
-                            rating >= star ? "bg-amber-100 text-amber-500" : "bg-slate-50 text-slate-300 hover:bg-slate-100"
+                            rating >= star ? "bg-amber-100 text-amber-500 border border-amber-200" : "bg-[#FFF8FA] text-slate-300 border border-[#FAD4DF] hover:bg-[#FFF0F4]"
                           }`}
                         >
-                          <Star size={20} className={rating >= star ? "fill-amber-500" : ""} />
+                          <Star size={18} className={rating >= star ? "fill-amber-400 text-amber-500" : ""} />
                         </button>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">ความรู้สึก/ข้อเสนอแนะ</label>
+                    <label className="block text-xs font-medium text-[#2C1E23] mb-1.5">ความรู้สึกและข้อเสนอแนะ</label>
                     <textarea 
                       required
                       value={comment}
                       onChange={(e) => setComment(e.target.value)}
-                      placeholder="เขียนรีวิวผลงานให้เราหน่อยน้า..."
-                      className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-400 focus:border-transparent outline-none transition-all text-sm min-h-[80px]"
+                      placeholder="เขียนรีวิวผลงานหรือความประทับใจให้เราได้เลยนะคะ..."
+                      className="w-full p-3 bg-[#FFF8FA] border border-[#FAD4DF] rounded-xl focus:ring-1 focus:ring-[#E86A82] outline-none transition-all text-xs text-[#2C1E23] placeholder:text-[#B89DA4] min-h-[85px]"
                     />
                   </div>
                   <button 
                     type="submit" 
                     disabled={submittingReview || !comment.trim()}
-                    className="w-full bg-gray-900 text-white font-bold py-3 rounded-xl hover:bg-gray-800 transition-colors disabled:opacity-50"
+                    className="w-full bg-[#E86A82] hover:bg-[#D95770] text-white font-medium text-xs tracking-wide py-3 rounded-xl transition-colors disabled:opacity-50 shadow-2xs"
                   >
-                    {submittingReview ? "กำลังส่ง..." : "ส่งรีวิว"}
+                    {submittingReview ? "กำลังส่งรีวิว..." : "ส่งรีวิว"}
                   </button>
                 </form>
               )}
             </div>
 
-            {/* Info */}
-            <div className="bg-white rounded-2xl border border-pink-100 overflow-hidden">
-              <div className="p-4 border-b border-gray-50">
-                <h4 className="font-bold text-gray-900 text-sm">ข้อมูลสมาชิก</h4>
+            {/* ข้อมูลสมาชิก */}
+            <div className="bg-white rounded-2xl border border-[#FAD4DF] overflow-hidden shadow-2xs">
+              <div className="p-4 border-b border-[#FAD4DF] bg-[#FFF8FA]/50">
+                <h4 className="font-semibold text-[#2C1E23] text-xs">ข้อมูลสมาชิก</h4>
               </div>
-              <div className="p-4 space-y-4">
+              <div className="p-4 space-y-3.5 divide-y divide-[#FFF0F4]">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400">
+                  <div className="w-8 h-8 rounded-xl bg-[#FFF0F4] border border-[#FCD6DF] flex items-center justify-center text-[#D4496B]">
                     <Phone size={14} />
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase">เบอร์โทรศัพท์</p>
-                    <p className="text-sm font-medium text-slate-700">{customer.phone || "-"}</p>
+                    <p className="text-[10px] text-[#825B66] font-medium">เบอร์โทรศัพท์</p>
+                    <p className="text-xs font-semibold text-[#2C1E23]">{customer.phone || "-"}</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400">
+                <div className="flex items-center gap-3 pt-3.5">
+                  <div className="w-8 h-8 rounded-xl bg-[#FFF0F4] border border-[#FCD6DF] flex items-center justify-center text-[#D4496B]">
                     <Calendar size={14} />
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase">วันที่สมัคร</p>
-                    <p className="text-sm font-medium text-slate-700">{new Date(customer.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                    <p className="text-[10px] text-[#825B66] font-medium">วันที่สมัคร</p>
+                    <p className="text-xs font-semibold text-[#2C1E23]">{new Date(customer.created_at).toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
                   </div>
                 </div>
                 {customer.notes && (
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center text-slate-400">
+                  <div className="flex items-center gap-3 pt-3.5">
+                    <div className="w-8 h-8 rounded-xl bg-[#FFF0F4] border border-[#FCD6DF] flex items-center justify-center text-[#D4496B]">
                       <User size={14} />
                     </div>
                     <div>
-                      <p className="text-[10px] text-slate-400 font-bold uppercase">บันทึกช่วยจำ</p>
-                      <p className="text-sm font-medium text-slate-700">{customer.notes}</p>
+                      <p className="text-[10px] text-[#825B66] font-medium">บันทึกช่วยจำ</p>
+                      <p className="text-xs font-semibold text-[#2C1E23]">{customer.notes}</p>
                     </div>
                   </div>
                 )}
@@ -815,7 +831,7 @@ function MemberContent() {
 
 export default function MemberPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FDF2F8] flex items-center justify-center"><Loader2 className="animate-spin text-rose-400" size={32} /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#FFF8FA] flex items-center justify-center"><Loader2 className="animate-spin text-[#E86A82]" size={32} /></div>}>
       <MemberContent />
     </Suspense>
   );
