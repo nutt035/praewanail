@@ -53,28 +53,34 @@ export default function CheckBookingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDF2F8] p-5">
+    <div className="min-h-screen bg-[#FFF8FA] text-[#2C1E23] p-5 font-sans selection:bg-[#FCE4EC]">
       <Toaster position="top-center" />
       
-      <header className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto flex items-center gap-3 mb-8 pt-4">
-        <button onClick={() => router.push('/')} className="w-10 h-10 rounded-xl bg-white border border-pink-100 flex items-center justify-center text-rose-400 hover:bg-pink-50 transition-colors shadow-sm">
-          <ChevronLeft size={20} />
+      <header className="max-w-md mx-auto flex items-center gap-3 mb-6 pt-2">
+        <button 
+          onClick={() => router.push('/')} 
+          className="w-9 h-9 rounded-full bg-white border border-[#FAD4DF] flex items-center justify-center text-[#D4496B] hover:bg-[#FFF0F4] transition-colors shadow-2xs"
+        >
+          <ChevronLeft size={18} />
         </button>
         <div>
-          <h1 className="text-lg font-bold text-brand-dark">ค้นหาคิวของคุณ</h1>
-          <p className="text-xs text-slate-400">เช็คสถานะ จัดการคิว เลื่อน/ยกเลิก</p>
+          <h1 className="text-lg font-semibold text-[#2C1E23]">ค้นหาคิวของคุณ</h1>
+          <p className="text-xs text-[#825B66]">ตรวจสอบสถานะ หรือจัดการคิวนัดหมาย</p>
         </div>
       </header>
 
-      <main className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-pink-100 text-center">
-          <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CalendarDays size={28} className="text-rose-400" />
+      <main className="max-w-md mx-auto">
+        <div className="bg-white rounded-2xl p-6 shadow-2xs border border-[#FAD4DF] text-center">
+          <div className="w-14 h-14 bg-[#FFF0F4] border border-[#FCD6DF] rounded-2xl flex items-center justify-center mx-auto mb-4 text-[#D4496B]">
+            <CalendarDays size={24} />
           </div>
           
-          <h2 className="text-sm font-semibold text-slate-700 mb-6">
-            กรอกรหัสการจอง 6 หลัก <br/> <span className="text-xs font-normal text-slate-400">หรือเบอร์โทรศัพท์ที่ใช้จอง</span>
+          <h2 className="text-sm font-semibold text-[#2C1E23] mb-1">
+            กรอกรหัสการจอง หรือเบอร์โทรศัพท์
           </h2>
+          <p className="text-xs text-[#825B66] mb-5">
+            ระบบจะค้นหาคิวนัดหมายล่าสุดให้คุณทันที
+          </p>
 
           <form onSubmit={handleCheck} className="space-y-4">
             <div className="relative">
@@ -82,8 +88,8 @@ export default function CheckBookingPage() {
                 type="text" 
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                placeholder="เช่น A1B2C3 หรือ 0812345678"
-                className="w-full px-5 py-4 bg-pink-50/50 border border-pink-200 rounded-2xl text-center text-lg tracking-widest font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-rose-300 focus:border-transparent uppercase transition-all"
+                placeholder="เช่น BKG-XXXX หรือ 0812345678"
+                className="w-full px-4 py-3.5 bg-[#FFF8FA] border border-[#FAD4DF] rounded-xl text-center text-base tracking-wider font-semibold text-[#2C1E23] focus:outline-none focus:ring-1 focus:ring-[#E86A82] focus:border-[#E86A82] uppercase transition-all placeholder:text-[#B89DA4] placeholder:font-normal placeholder:tracking-normal"
                 required
               />
             </div>
@@ -91,9 +97,9 @@ export default function CheckBookingPage() {
             <button 
               type="submit" 
               disabled={loading || !code.trim()}
-              className="w-full py-4 bg-gradient-to-r from-rose-400 to-pink-500 text-white font-bold rounded-2xl shadow-lg shadow-rose-200/50 disabled:opacity-50 flex items-center justify-center gap-2 hover:shadow-xl transition-all"
+              className="w-full py-3.5 bg-[#E86A82] text-white font-medium text-xs tracking-wide rounded-xl shadow-xs disabled:opacity-50 flex items-center justify-center gap-2 hover:bg-[#D95770] active:scale-[0.99] transition-all"
             >
-              {loading ? <><Loader2 size={20} className="animate-spin" /> กำลังค้นหา...</> : <><Search size={20} /> ค้นหาคิว</>}
+              {loading ? <><Loader2 size={16} className="animate-spin" /> กำลังค้นหาข้อมูลคิว...</> : <><Search size={16} /> ค้นหาคิวนัดหมาย</>}
             </button>
           </form>
         </div>

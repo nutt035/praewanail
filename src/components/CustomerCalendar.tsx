@@ -102,45 +102,45 @@ export default function CustomerCalendar() {
   const isPastSelected = selectedDate ? selectedDate < new Date(today.getFullYear(), today.getMonth(), today.getDate()) : false;
 
   return (
-    <div className="bg-white rounded-2xl border border-pink-100 shadow-sm overflow-hidden max-w-lg mx-auto">
+    <div className="bg-white rounded-2xl border border-[#FAD4DF] shadow-2xs overflow-hidden max-w-lg mx-auto">
       {/* Header */}
-      <div className="px-6 pt-5 pb-4">
-        <div className="flex items-center justify-between mb-1">
+      <div className="px-5 pt-4 pb-3">
+        <div className="flex items-center justify-between mb-1.5">
           <button
             onClick={prevMonth}
-            className="w-8 h-8 rounded-lg bg-pink-50 text-rose-400 hover:bg-pink-100 flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-lg bg-[#FFF0F4] text-[#D4496B] hover:bg-[#F2E1E5] flex items-center justify-center transition-colors"
           >
             <ChevronLeft size={16} />
           </button>
-          <h3 className="font-bold text-brand-dark">
+          <h3 className="font-semibold text-[#2C1E23] text-sm">
             {THAI_MONTHS[month]} {year + 543}
           </h3>
           <button
             onClick={nextMonth}
-            className="w-8 h-8 rounded-lg bg-pink-50 text-rose-400 hover:bg-pink-100 flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-lg bg-[#FFF0F4] text-[#D4496B] hover:bg-[#F2E1E5] flex items-center justify-center transition-colors"
           >
             <ChevronRight size={16} />
           </button>
         </div>
-        <p className="text-center text-[10px] text-slate-400">
-          จ-ศ {shopSettings.weekday_open_time || shopSettings.open_time || "09:00"}-{shopSettings.weekday_close_time || shopSettings.close_time || "20:00"} น. (รับ {shopSettings.weekday_max_bookings || shopSettings.max_bookings_per_day || 8} คิว)
+        <p className="text-center text-[11px] text-[#825B66]">
+          จ-ศ {shopSettings.weekday_open_time || shopSettings.open_time || "09:00"}–{shopSettings.weekday_close_time || shopSettings.close_time || "20:00"} น. (รับ {shopSettings.weekday_max_bookings || shopSettings.max_bookings_per_day || 8} คิว)
           <br />
-          ส-อา {shopSettings.weekend_open_time || shopSettings.open_time || "10:00"}-{shopSettings.weekend_close_time || shopSettings.close_time || "18:00"} น. (รับ {shopSettings.weekend_max_bookings || shopSettings.max_bookings_per_day || 10} คิว)
+          ส-อา {shopSettings.weekend_open_time || shopSettings.open_time || "10:00"}–{shopSettings.weekend_close_time || shopSettings.close_time || "18:00"} น. (รับ {shopSettings.weekend_max_bookings || shopSettings.max_bookings_per_day || 10} คิว)
         </p>
       </div>
 
       {/* Day headers */}
-      <div className="px-5">
+      <div className="px-4">
         <div className="grid grid-cols-7 mb-1">
           {THAI_DAYS.map((d, i) => (
-            <div key={d} className={`text-center text-xs font-semibold py-1 ${i === 0 ? "text-rose-400" : "text-slate-400"}`}>
+            <div key={d} className={`text-center text-[11px] font-medium py-1 ${i === 0 ? "text-[#D4496B] font-semibold" : "text-[#9C8C90]"}`}>
               {d}
             </div>
           ))}
         </div>
 
         {/* Days */}
-        <div className="grid grid-cols-7 gap-1 pb-4">
+        <div className="grid grid-cols-7 gap-1 pb-3">
           {[...Array(firstDay)].map((_, i) => <div key={`e-${i}`} />)}
           {[...Array(daysInMonth)].map((_, i) => {
             const day = i + 1;
@@ -151,9 +151,9 @@ export default function CustomerCalendar() {
             const info = getDayInfo(day);
 
             // สีตามสถานะ
-            let dotColor = "bg-emerald-400"; // ว่าง
+            let dotColor = "bg-emerald-500"; // ว่าง
             if (isPast) dotColor = "";
-            else if (info.isClosed) dotColor = "bg-slate-300"; // ปิดรับคิว
+            else if (info.isClosed) dotColor = "bg-stone-300"; // ปิดรับคิว
             else if (info.isFull) dotColor = "bg-rose-400"; // เต็ม
             else if (info.bookingCount > 0) dotColor = "bg-amber-400"; // ยังว่างอยู่
 
@@ -162,17 +162,17 @@ export default function CustomerCalendar() {
                 key={day}
                 onClick={() => setSelectedDay(day)}
                 disabled={isPast || info.isClosed}
-                className={`relative flex flex-col items-center py-2 rounded-xl transition-all text-sm font-medium
-                  ${isPast ? "text-slate-250 cursor-default" :
-                    info.isClosed ? "text-slate-300 bg-slate-50 cursor-not-allowed" :
-                    isSelected ? "bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-md scale-105" :
-                    isToday ? "ring-2 ring-rose-300 bg-rose-50 text-rose-600" :
-                    "hover:bg-pink-50 text-slate-600"
+                className={`relative flex flex-col items-center py-1.5 rounded-lg transition-all text-xs font-medium
+                  ${isPast ? "text-stone-300 cursor-default" :
+                    info.isClosed ? "text-stone-300 bg-stone-50 cursor-not-allowed" :
+                    isSelected ? "bg-[#E86A82] text-white shadow-2xs font-semibold" :
+                    isToday ? "ring-1 ring-[#E86A82] bg-[#FFF0F4] text-[#D4496B] font-semibold" :
+                    "hover:bg-[#FFF0F4] text-[#684550]"
                   }`}
               >
                 <span>{day}</span>
                 {!isPast && (
-                  <span className={`w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? "bg-white/80" : dotColor}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full mt-0.5 ${isSelected ? "bg-white" : dotColor}`} />
                 )}
               </button>
             );
@@ -182,29 +182,29 @@ export default function CustomerCalendar() {
 
       {/* Selected day detail */}
       {selectedInfo && selectedDate && (
-        <div className="px-6 py-4 bg-gradient-to-r from-pink-50 to-rose-50 border-t border-pink-100 animate-fade-in">
-          <p className="text-sm font-semibold text-brand-dark mb-2">
+        <div className="px-5 py-3 bg-[#FFF0F4] border-t border-[#FAD4DF]">
+          <p className="text-xs font-semibold text-[#2C1E23] mb-1.5">
             {selectedDate.toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long" })}
           </p>
           {isPastSelected ? (
-            <p className="text-xs text-slate-400">วันที่ผ่านมาแล้ว</p>
+            <p className="text-xs text-stone-400">วันที่ผ่านมาแล้ว</p>
           ) : selectedInfo.isClosed ? (
-            <div className="flex items-center gap-2 bg-slate-100 px-3 py-2 rounded-xl">
-              <div className="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0" />
-              <p className="text-sm text-slate-600 font-medium">ปิดรับคิววันนี้ค่ะ</p>
+            <div className="flex items-center gap-2 bg-white border border-[#FAD4DF] px-3 py-1.5 rounded-lg">
+              <div className="w-2 h-2 rounded-full bg-stone-400 shrink-0" />
+              <p className="text-xs text-[#825B66] font-medium">ปิดรับคิววันนี้</p>
             </div>
           ) : selectedInfo.isFull ? (
-            <div className="flex items-center gap-2 bg-rose-100 px-3 py-2 rounded-xl">
-              <div className="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0" />
-              <p className="text-sm text-rose-600 font-medium">คิวเต็มแล้ว ({selectedInfo.bookingCount}/{selectedInfo.maxBookings} คิว)</p>
+            <div className="flex items-center gap-2 bg-[#FDF0F2] border border-[#F5D5DA] px-3 py-1.5 rounded-lg">
+              <div className="w-2 h-2 rounded-full bg-rose-400 shrink-0" />
+              <p className="text-xs text-[#8C3A48] font-medium">คิวเต็มแล้ว ({selectedInfo.bookingCount}/{selectedInfo.maxBookings} คิว)</p>
             </div>
           ) : (
-            <div className="flex items-center gap-2 bg-emerald-50 px-3 py-2 rounded-xl">
-              <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${selectedInfo.bookingCount > 0 ? "bg-amber-400" : "bg-emerald-400"}`} />
-              <p className="text-sm text-emerald-700 font-medium">
+            <div className="flex items-center gap-2 bg-white border border-[#FAD4DF] px-3 py-1.5 rounded-lg shadow-2xs">
+              <div className={`w-2 h-2 rounded-full shrink-0 ${selectedInfo.bookingCount > 0 ? "bg-amber-400" : "bg-emerald-500"}`} />
+              <p className="text-xs text-[#2C1E23] font-medium">
                 ยังว่างอีก {selectedInfo.remaining} คิว
-                <span className="text-xs text-slate-400 ml-1">
-                  ({selectedInfo.bookingCount}/{selectedInfo.maxBookings} จองแล้ว)
+                <span className="text-[#825B66] ml-1">
+                  (จองแล้ว {selectedInfo.bookingCount}/{selectedInfo.maxBookings})
                 </span>
               </p>
             </div>
@@ -213,21 +213,21 @@ export default function CustomerCalendar() {
       )}
 
       {/* Legend */}
-      <div className="px-6 py-3 border-t border-pink-100 flex justify-center gap-5">
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+      <div className="px-5 py-2.5 border-t border-[#FAD4DF] flex justify-center gap-4 text-[11px] text-[#825B66]">
+        <div className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-emerald-500" />
           ว่าง
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-400" />
-          ยังว่าง
+        <div className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-amber-400" />
+          จองแล้วบางส่วน
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <span className="w-2.5 h-2.5 rounded-full bg-rose-400" />
+        <div className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-rose-400" />
           เต็ม
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
+        <div className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-stone-300" />
           ปิด
         </div>
       </div>

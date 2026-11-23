@@ -222,85 +222,99 @@ export default function BookingPage() {
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const todayDate = new Date();
 
-  if (loading) return <div className="min-h-screen bg-[#FDF2F8] flex items-center justify-center"><Loader2 className="animate-spin text-rose-400" size={32} /></div>;
+  if (loading) return <div className="min-h-screen bg-[#FFF8FA] flex items-center justify-center"><Loader2 className="animate-spin text-[#E86A82]" size={28} /></div>;
 
   return (
-    <div className="min-h-screen bg-[#FDF2F8]">
+    <div className="min-h-screen bg-[#FFF8FA] text-[#2C1E23] font-sans selection:bg-[#FCE4EC]">
       <Toaster position="top-center" toastOptions={{ className: "text-sm font-medium" }} />
+      
       {/* Header */}
-      <header className="bg-white/95 backdrop-blur-md border-b border-pink-100 sticky top-0 z-50 isolate">
-        <div className="max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto px-5 py-4 flex items-center gap-3">
-          <Link href="/" className="w-8 h-8 rounded-xl bg-pink-50 flex items-center justify-center text-rose-400 hover:bg-pink-100 transition-colors">
+      <header className="bg-white/95 backdrop-blur-md border-b border-[#FAD4DF] sticky top-0 z-50">
+        <div className="max-w-md mx-auto px-5 py-4 flex items-center gap-3">
+          <Link href="/" className="w-9 h-9 rounded-full bg-white border border-[#FAD4DF] flex items-center justify-center text-[#D4496B] hover:bg-[#FFF0F4] transition-colors shadow-2xs">
             <ChevronLeft size={18} />
           </Link>
           <div className="flex-1">
-            <p className="text-sm font-bold text-brand-dark">{settings.shop_name || "Antoinette Nail"}</p>
-            <p className="text-[10px] text-slate-400">จองคิวออนไลน์</p>
-          </div>
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-400 to-pink-500 flex items-center justify-center shadow-sm">
-            <Sparkles size={15} className="text-white" />
+            <p className="text-sm font-semibold text-[#2C1E23]">{settings.shop_name || "Antoinette Nail"}</p>
+            <p className="text-[11px] text-[#825B66]">จองคิวทำเล็บออนไลน์</p>
           </div>
         </div>
       </header>
 
-      <main className="max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto px-5 py-6 pb-32">
+      <main className="max-w-md mx-auto px-5 py-6 pb-32">
         {/* Progress */}
-        <div className="flex items-center gap-1 mb-6">
+        <div className="flex items-center gap-1.5 mb-5">
           {STEPS.map((s, i) => (
-            <div key={i} className="flex items-center gap-1 flex-1">
-              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all ${i <= step ? "bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-sm" : "bg-pink-100 text-slate-400"}`}>
-                {i < step ? <Check size={14} /> : i + 1}
+            <div key={i} className="flex items-center gap-1.5 flex-1">
+              <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 transition-all ${
+                i <= step 
+                  ? "bg-[#E86A82] text-white shadow-2xs" 
+                  : "bg-[#FFF0F4] text-[#825B66] border border-[#FAD4DF]"
+              }`}>
+                {i < step ? <Check size={12} /> : i + 1}
               </div>
-              {i < STEPS.length - 1 && <div className={`flex-1 h-0.5 rounded ${i < step ? "bg-rose-300" : "bg-pink-100"}`} />}
+              {i < STEPS.length - 1 && (
+                <div className={`flex-1 h-0.5 rounded ${i < step ? "bg-[#E86A82]" : "bg-[#FAD4DF]"}`} />
+              )}
             </div>
           ))}
         </div>
-        <p className="text-xs text-slate-400 text-center mb-6">{STEPS[step]}</p>
+        <p className="text-xs text-[#825B66] text-center mb-6 font-medium">ขั้นตอนที่ {step + 1}: {STEPS[step]}</p>
 
         {/* Step 0: Select Promotion */}
         {step === 0 && (
-          <div className="space-y-6">
+          <div className="space-y-5">
             
             {/* Banner แจ้งมัดจำ */}
-            <div className="p-4 bg-gradient-to-r from-rose-100 to-pink-100 rounded-2xl border border-rose-200 flex items-start gap-3">
-              <div className="mt-1"><AlertCircle size={18} className="text-rose-500" /></div>
+            <div className="p-4 bg-[#FFF0F4] rounded-2xl border border-[#FCD6DF] flex items-start gap-3">
+              <div className="mt-0.5"><AlertCircle size={17} className="text-[#E86A82]" /></div>
               <div>
-                <p className="text-sm font-bold text-brand-dark">แจ้งเรื่องการจองคิว</p>
-                <p className="text-xs text-slate-600 mt-1">
-                  การจองคิวออนไลน์มีค่ามัดจำ <span className="font-bold text-rose-500">{depositAmount.toLocaleString("th-TH")} บาท</span> เพื่อเป็นการล็อคคิวนะคะ (ใช้ลดเป็นค่าทำเล็บหน้างาน) <br/><br/>
+                <p className="text-xs font-semibold text-[#2C1E23]">แจ้งเรื่องการจองคิว</p>
+                <p className="text-xs text-[#684550] mt-1 leading-relaxed">
+                  การจองคิวออนไลน์มีค่ามัดจำ <span className="font-semibold text-[#D4496B]">{depositAmount.toLocaleString("th-TH")} บาท</span> เพื่อเป็นการล็อกคิวนะคะ (ยอดนี้จะนำไปหักลดค่าทำเล็บจริงหน้าร้านเต็มจำนวนค่ะ) <br/><br/>
                   {settings.booking_policy && <>{settings.booking_policy}<br/><br/></>}
                   {settings.cancellation_policy && <>{settings.cancellation_policy}<br/><br/></>}
-                  ลูกค้าสามารถกดเลือกเวลาว่างที่ต้องการได้เลย หลังจากจองคิวแล้วให้ส่งรหัสจองและรูปลายเล็บที่ต้องการให้แอดมินทางไลน์ เพื่อประเมินราคาจริงค่ะ
+                  หลังจากเลือกวันเวลาและยืนยันแล้ว สามารถส่งรูปลายเล็บที่ต้องการทำมาให้ช่างทางไลน์ เพื่อประเมินราคาและเตรียมอุปกรณ์ได้เลยค่ะ
                 </p>
               </div>
             </div>
 
             {/* Promotion Selector */}
             <div className="space-y-3">
-              <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest">เลือกโปรโมชั่น (ถ้ามี)</h3>
-              <div className="grid grid-cols-1 gap-3">
+              <h3 className="text-xs font-semibold text-[#825B66]">เลือกโปรโมชั่น (หรือข้ามขั้นตอนนี้ได้เลย)</h3>
+              <div className="grid grid-cols-1 gap-2.5">
                 {promotions.map(p => (
                   <button
                     key={p.id}
                     onClick={() => selectPromotion(p)}
-                    className={`p-4 rounded-2xl border-2 transition-all text-left flex items-center justify-between ${promotionId === p.id ? "border-rose-400 bg-rose-50 shadow-sm" : "border-pink-100 bg-white hover:border-rose-200"}`}
+                    className={`p-4 rounded-xl border transition-all text-left flex items-center justify-between ${
+                      promotionId === p.id 
+                        ? "border-[#E86A82] bg-[#FFF0F4] shadow-2xs ring-1 ring-[#E86A82]" 
+                        : "border-[#FAD4DF] bg-white hover:border-[#E86A82]/50"
+                    }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center ${promotionId === p.id ? "bg-rose-400 text-white" : "bg-pink-100 text-rose-400"}`}>
-                        <Sparkles size={14} />
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                        promotionId === p.id ? "bg-[#E86A82] text-white" : "bg-[#FFF0F4] text-[#D4496B]"
+                      }`}>
+                        <Sparkles size={13} />
                       </div>
                       <div>
-                        <p className="font-bold text-sm text-brand-dark">{p.title}</p>
-                        <p className="text-[10px] text-slate-400">{p.description || "โปรโมชั่นพิเศษ"}</p>
-                        {p.valid_to && <p className="text-[10px] text-amber-500">หมดเขต {new Date(p.valid_to).toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</p>}
+                        <p className="font-semibold text-xs text-[#2C1E23]">{p.title}</p>
+                        <p className="text-[11px] text-[#825B66] mt-0.5">{p.description || "สิทธิพิเศษประจำเดือน"}</p>
+                        {p.valid_to && <p className="text-[10px] text-[#D4496B] mt-0.5">ถึง {new Date(p.valid_to).toLocaleDateString("th-TH", { day: "numeric", month: "short" })}</p>}
                       </div>
                     </div>
-                    <span className="text-sm font-bold text-rose-500">
+                    <span className="text-xs font-semibold text-[#D4496B] shrink-0 ml-2">
                       {p.promotion_type === "discount" ? "ลด " : "ราคา "}฿{p.price.toLocaleString("th-TH")}
                     </span>
                   </button>
                 ))}
-                {promotions.length === 0 && <p className="text-xs text-slate-400 italic text-center py-2">ไม่มีโปรโมชั่นในขณะนี้</p>}
+                {promotions.length === 0 && (
+                  <div className="text-center py-6 bg-white rounded-xl border border-[#FAD4DF]">
+                    <p className="text-xs text-[#825B66]">ไม่มีโปรโมชั่นพิเศษในขณะนี้ สามารถกด "ถัดไป" เพื่อเลือกวันเวลาได้เลยค่ะ</p>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -309,14 +323,14 @@ export default function BookingPage() {
 
         {/* Step 1: Date & Time */}
         {step === 1 && (
-          <div className="space-y-6">
-            <div className="bg-white rounded-2xl border border-pink-100 p-5">
-              <div className="flex items-center justify-between mb-4">
-                <button onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); }} className="p-1 hover:bg-pink-50 rounded-lg"><ChevronLeft size={18} /></button>
-                <h3 className="font-bold text-brand-dark text-sm">{THAI_MONTHS[calMonth]} {calYear + 543}</h3>
-                <button onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); } else setCalMonth(m => m + 1); }} className="p-1 hover:bg-pink-50 rounded-lg"><ChevronRight size={18} /></button>
+          <div className="space-y-5">
+            <div className="bg-white rounded-2xl border border-[#FAD4DF] p-5 shadow-2xs">
+              <div className="flex items-center justify-between mb-3.5">
+                <button onClick={() => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); }} className="w-8 h-8 rounded-lg bg-[#FFF0F4] text-[#D4496B] flex items-center justify-center hover:bg-[#FCE4EC] transition-colors"><ChevronLeft size={16} /></button>
+                <h3 className="font-semibold text-[#2C1E23] text-xs">{THAI_MONTHS[calMonth]} {calYear + 543}</h3>
+                <button onClick={() => { if (calMonth === 11) { setCalMonth(0); setCalYear(y => y + 1); } else setCalMonth(m => m + 1); }} className="w-8 h-8 rounded-lg bg-[#FFF0F4] text-[#D4496B] flex items-center justify-center hover:bg-[#FCE4EC] transition-colors"><ChevronRight size={16} /></button>
               </div>
-              <div className="grid grid-cols-7 mb-1">{THAI_DAYS.map((d, i) => <div key={d} className={`text-center text-xs font-semibold py-1 ${i === 0 ? "text-rose-400" : "text-slate-400"}`}>{d}</div>)}</div>
+              <div className="grid grid-cols-7 mb-1">{THAI_DAYS.map((d, i) => <div key={d} className={`text-center text-[11px] font-medium py-1 ${i === 0 ? "text-[#D4496B] font-semibold" : "text-[#825B66]"}`}>{d}</div>)}</div>
               <div className="grid grid-cols-7 gap-1">
                 {[...Array(firstDay)].map((_, i) => <div key={`e${i}`} />)}
                 {[...Array(daysInMonth)].map((_, i) => {
@@ -332,39 +346,42 @@ export default function BookingPage() {
                   const isDisabled = isPast || isFull || isClosed;
                   return (
                     <button key={day} disabled={isDisabled} onClick={() => setDate(dateStr)}
-                      className={`py-2 rounded-xl text-sm font-medium transition-all ${isSel ? "bg-gradient-to-br from-rose-400 to-pink-500 text-white shadow-md"
-                          : isPast ? "text-slate-200"
-                            : isClosed ? "text-slate-300 bg-slate-50 line-through"
-                              : isFull ? "text-slate-300 bg-slate-50"
-                                : "hover:bg-pink-50 text-slate-600"
-                        }`}>
+                      className={`py-2 rounded-xl text-xs font-medium transition-all ${
+                        isSel ? "bg-[#E86A82] text-white shadow-2xs font-semibold"
+                          : isPast ? "text-stone-300 cursor-default"
+                            : isClosed ? "text-stone-300 bg-stone-50 line-through cursor-not-allowed"
+                              : isFull ? "text-stone-300 bg-stone-50 cursor-not-allowed"
+                                : "hover:bg-[#FFF0F4] text-[#2C1E23]"
+                      }`}>
                       {day}
-                      {isClosed && !isPast && <p className="text-[8px] text-slate-300">ปิด</p>}
-                      {isFull && !isClosed && !isPast && <p className="text-[8px] text-slate-300">เต็ม</p>}
-                      {!isDisabled && bookCount > 0 && <div className={`w-1 h-1 rounded-full mx-auto mt-0.5 ${isSel ? "bg-white/70" : "bg-rose-300"}`} />}
+                      {isClosed && !isPast && <p className="text-[8px] text-stone-300">ปิด</p>}
+                      {isFull && !isClosed && !isPast && <p className="text-[8px] text-stone-300">เต็ม</p>}
+                      {!isDisabled && bookCount > 0 && <div className={`w-1 h-1 rounded-full mx-auto mt-0.5 ${isSel ? "bg-white" : "bg-emerald-400"}`} />}
                     </button>
                   );
                 })}
               </div>
             </div>
             {date && (
-              <div className="bg-white rounded-2xl border border-pink-100 p-5">
-                <h4 className="text-sm font-semibold text-brand-dark mb-3 flex items-center gap-2"><Clock size={14} className="text-rose-400" /> เลือกเวลา</h4>
+              <div className="bg-white rounded-2xl border border-[#FAD4DF] p-5 shadow-2xs">
+                <h4 className="text-xs font-semibold text-[#2C1E23] mb-3 flex items-center gap-1.5"><Clock size={13} className="text-[#E86A82]" /> เลือกเวลาเริ่มทำเล็บ</h4>
                 <div className="grid grid-cols-4 gap-2">
                   {timeSlots.map(t => {
+                    const isSelected = time === t;
                     return (
                       <button key={t} onClick={() => setTime(t)}
-                        className={`py-2 rounded-xl text-sm font-medium border transition-all ${
-                            time === t ? "bg-rose-400 text-white border-transparent shadow-sm"
-                                : "bg-white text-slate-600 border-pink-100 hover:border-rose-300"
-                          }`}>
+                        className={`py-2 rounded-xl text-xs font-medium border transition-all ${
+                          isSelected 
+                            ? "bg-[#E86A82] text-white border-transparent shadow-2xs font-semibold"
+                            : "bg-white text-[#2C1E23] border-[#FAD4DF] hover:border-[#E86A82]"
+                        }`}>
                         {t}
                       </button>
                     );
                   })}
                   {timeSlots.length === 0 && (
-                    <p className="col-span-4 text-center text-xs text-rose-400 py-4">
-                      ขออภัยค่ะ ไม่มีช่วงเวลาว่างสำหรับคิวนี้ (หรือติดคิวอื่น)
+                    <p className="col-span-4 text-center text-xs text-[#D4496B] py-3 bg-[#FFF0F4] rounded-xl border border-[#FCD6DF]">
+                      ขออภัยค่ะ ไม่มีช่วงเวลาว่างสำหรับวันนี้แล้ว กรุณาเลือกวันอื่นนะคะ
                     </p>
                   )}
                 </div>
@@ -375,26 +392,44 @@ export default function BookingPage() {
 
         {/* Step 2: Contact Info */}
         {step === 2 && (
-          <div className="bg-white rounded-2xl border border-pink-100 p-6 space-y-4">
+          <div className="bg-white rounded-2xl border border-[#FAD4DF] p-5 shadow-2xs space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5">ชื่อ-นามสกุล *</label>
+              <label className="block text-xs font-medium text-[#2C1E23] mb-1.5">ชื่อ-นามสกุล หรือชื่อเล่น *</label>
               <div className="relative">
-                <User size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input value={name} onChange={e => setName(e.target.value)} placeholder="เช่น คุณพลอย" required className="w-full px-4 py-3 pl-9 rounded-xl border border-pink-200 bg-pink-50/30 text-sm focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none" />
+                <User size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#825B66]" />
+                <input 
+                  value={name} 
+                  onChange={e => setName(e.target.value)} 
+                  placeholder="เช่น คุณพลอย" 
+                  required 
+                  className="w-full px-3.5 py-3 pl-9 rounded-xl border border-[#FAD4DF] bg-[#FFF8FA] text-xs focus:ring-1 focus:ring-[#E86A82] focus:border-[#E86A82] outline-none text-[#2C1E23] placeholder:text-[#B89DA4]" 
+                />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5">เบอร์โทรศัพท์ *</label>
+              <label className="block text-xs font-medium text-[#2C1E23] mb-1.5">เบอร์โทรศัพท์ (สำหรับสะสมแต้ม) *</label>
               <div className="relative">
-                <Phone size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="08X-XXX-XXXX" required className="w-full px-4 py-3 pl-9 rounded-xl border border-pink-200 bg-pink-50/30 text-sm focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none" />
+                <Phone size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#825B66]" />
+                <input 
+                  value={phone} 
+                  onChange={e => setPhone(e.target.value)} 
+                  placeholder="08X-XXX-XXXX" 
+                  required 
+                  className="w-full px-3.5 py-3 pl-9 rounded-xl border border-[#FAD4DF] bg-[#FFF8FA] text-xs focus:ring-1 focus:ring-[#E86A82] focus:border-[#E86A82] outline-none text-[#2C1E23] placeholder:text-[#B89DA4]" 
+                />
               </div>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-500 mb-1.5">หมายเหตุ</label>
+              <label className="block text-xs font-medium text-[#2C1E23] mb-1.5">รายละเอียดเพิ่มเติม / ลายที่สนใจ (ถ้ามี)</label>
               <div className="relative">
-                <FileText size={15} className="absolute left-3 top-3 text-slate-400" />
-                <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3} placeholder="ระบุรายละเอียดเพิ่มเติม..." className="w-full px-4 py-3 pl-9 rounded-xl border border-pink-200 bg-pink-50/30 text-sm focus:ring-2 focus:ring-rose-400 focus:border-transparent outline-none resize-none" />
+                <FileText size={14} className="absolute left-3.5 top-3 text-[#825B66]" />
+                <textarea 
+                  value={notes} 
+                  onChange={e => setNotes(e.target.value)} 
+                  rows={3} 
+                  placeholder="เช่น ทาสีเจลมือ + เพ้นท์ลายลูกแก้ว, ล้างสีเดิม..." 
+                  className="w-full px-3.5 py-3 pl-9 rounded-xl border border-[#FAD4DF] bg-[#FFF8FA] text-xs focus:ring-1 focus:ring-[#E86A82] focus:border-[#E86A82] outline-none text-[#2C1E23] placeholder:text-[#B89DA4] resize-none" 
+                />
               </div>
             </div>
           </div>
@@ -403,40 +438,39 @@ export default function BookingPage() {
         {/* Step 3: Summary */}
         {step === 3 && (
           <div className="space-y-4">
-            {/* สรุปบริการ */}
-            <div className="bg-white rounded-2xl border border-pink-100 p-5 space-y-3">
-              <h4 className="font-semibold text-brand-dark text-sm">สรุปการจอง</h4>
+            <div className="bg-white rounded-2xl border border-[#FAD4DF] p-5 shadow-2xs space-y-3">
+              <h4 className="font-semibold text-[#2C1E23] text-xs">สรุปการจอง</h4>
               {activePromotion ? (
-                <div className="flex items-center gap-2 text-sm">
-                  <Sparkles size={12} className="text-rose-400 shrink-0" />
-                  <span className="text-slate-700">โปรโมชั่น: {activePromotion.title}</span>
+                <div className="flex items-center gap-2 text-xs">
+                  <Sparkles size={12} className="text-[#E86A82] shrink-0" />
+                  <span className="text-[#2C1E23]">โปรโมชั่น: {activePromotion.title}</span>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-slate-700">จองคิวทำเล็บ (เลือกบริการและประเมินราคาที่หน้าร้าน)</span>
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-[#2C1E23]">จองคิวทำเล็บ (เลือกบริการและประเมินราคาที่หน้าร้าน)</span>
                 </div>
               )}
               
-              <div className="h-px bg-pink-100" />
+              <div className="h-px bg-[#FAD4DF]" />
               <div className="flex justify-between items-center">
-                <span className="text-sm text-rose-500 font-medium">มัดจำ
-                  <span className="text-xs text-slate-400 font-normal ml-1">(ชำระก่อนจองคิว)</span>
+                <span className="text-xs text-[#684550]">มัดจำล็อกคิว
+                  <span className="text-[10px] text-[#825B66] ml-1">(ชำระในขั้นตอนถัดไป)</span>
                 </span>
-                <span className="text-lg font-black text-rose-500">฿{depositAmount.toLocaleString("th-TH")}</span>
+                <span className="text-base font-bold text-[#D4496B]">฿{depositAmount.toLocaleString("th-TH")}</span>
               </div>
             </div>
-            {/* วัน-เวลา + ข้อมูลจอง */}
-            <div className="bg-white rounded-2xl border border-pink-100 p-5 space-y-2 text-sm">
-              <div className="flex items-center gap-2"><CalendarDays size={14} className="text-rose-400" /><span>{date ? new Date(date).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : ""}</span></div>
-              <div className="flex items-center gap-2"><Clock size={14} className="text-rose-400" /><span>{time} น.</span></div>
-              <div className="flex items-center gap-2"><User size={14} className="text-rose-400" /><span>{name}</span></div>
-              <div className="flex items-center gap-2"><Phone size={14} className="text-rose-400" /><span>{phone}</span></div>
-              {notes && <div className="flex items-center gap-2"><FileText size={14} className="text-rose-400" /><span>{notes}</span></div>}
+
+            <div className="bg-white rounded-2xl border border-[#FAD4DF] p-5 shadow-2xs space-y-2.5 text-xs">
+              <div className="flex items-center gap-2 text-[#2C1E23]"><CalendarDays size={13} className="text-[#E86A82]" /><span>{date ? new Date(date).toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : ""}</span></div>
+              <div className="flex items-center gap-2 text-[#2C1E23]"><Clock size={13} className="text-[#E86A82]" /><span>เวลา {time} น.</span></div>
+              <div className="flex items-center gap-2 text-[#2C1E23]"><User size={13} className="text-[#E86A82]" /><span>คุณ {name}</span></div>
+              <div className="flex items-center gap-2 text-[#2C1E23]"><Phone size={13} className="text-[#E86A82]" /><span>{phone}</span></div>
+              {notes && <div className="flex items-center gap-2 text-[#684550]"><FileText size={13} className="text-[#E86A82]" /><span>{notes}</span></div>}
             </div>
-            {/* ข้อความแจ้งเตือน */}
-            <div className="bg-pink-50 rounded-xl p-3 border border-pink-100">
-              <p className="text-xs text-center text-slate-600 font-medium">
-                หลังจองคิวจะมีรหัสขึ้นให้คุณลูกค้าส่งมาทางไลน์เพื่อยืนยันการจองและส่งลายเล็บที่ต้องการทำ เพื่อประเมินราคาจริงค่ะ
+
+            <div className="bg-[#FFF0F4] rounded-xl p-3 border border-[#FCD6DF]">
+              <p className="text-xs text-center text-[#684550] leading-relaxed">
+                หลังกดยืนยัน ระบบจะแสดง QR Code ชำระมัดจำ พร้อมช่องทางส่งสลิปผ่านเว็บหรือผ่าน LINE ได้ทันทีค่ะ
               </p>
             </div>
           </div>
@@ -444,25 +478,25 @@ export default function BookingPage() {
       </main>
 
       {/* Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-pink-100 p-4 z-20">
-        <div className="max-w-xl md:max-w-2xl lg:max-w-3xl mx-auto flex items-center gap-3">
+      <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-[#FAD4DF] p-4 z-20">
+        <div className="max-w-md mx-auto flex items-center gap-3">
           {step > 0 && (
-            <button onClick={() => setStep(s => s - 1)} className="px-5 py-3 rounded-xl border border-pink-200 text-slate-600 text-sm font-medium hover:bg-pink-50 transition-all">
-              <ChevronLeft size={16} className="inline" /> ย้อนกลับ
+            <button onClick={() => setStep(s => s - 1)} className="px-4 py-3 rounded-xl border border-[#FAD4DF] text-[#684550] text-xs font-medium hover:bg-[#FFF0F4] transition-all">
+              <ChevronLeft size={14} className="inline mr-1" /> ย้อนกลับ
             </button>
           )}
           <div className="flex-1 text-right">
-            {step === 3 && <p className="text-xs text-slate-400">มัดจำ <span className="font-bold text-rose-500">฿{depositAmount.toLocaleString("th-TH")}</span></p>}
+            {step === 3 && <p className="text-xs text-[#825B66]">มัดจำ <span className="font-bold text-[#D4496B]">฿{depositAmount.toLocaleString("th-TH")}</span></p>}
           </div>
           {step < 3 ? (
             <button onClick={() => setStep(s => s + 1)} disabled={!canNext}
-              className="px-6 py-3 bg-gradient-to-r from-rose-400 to-pink-500 text-white font-bold rounded-xl shadow-lg shadow-rose-200/50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 transition-all hover:shadow-xl">
-              ถัดไป <ArrowRight size={16} />
+              className="px-6 py-3 bg-[#E86A82] text-white font-medium text-xs tracking-wide rounded-xl shadow-xs disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2 transition-all hover:bg-[#D95770] active:scale-[0.99]">
+              ถัดไป <ArrowRight size={14} />
             </button>
           ) : (
             <button onClick={handleSubmit} disabled={submitting}
-              className="px-6 py-3 bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-200/50 disabled:opacity-50 flex items-center gap-2 transition-all hover:shadow-xl">
-              {submitting ? <><Loader2 size={16} className="animate-spin" /> กำลังจอง...</> : <><Sparkles size={16} /> ยืนยันจองคิว</>}
+              className="px-6 py-3 bg-[#E86A82] text-white font-medium text-xs tracking-wide rounded-xl shadow-xs disabled:opacity-50 flex items-center gap-2 transition-all hover:bg-[#D95770] active:scale-[0.99]">
+              {submitting ? <><Loader2 size={14} className="animate-spin" /> กำลังจอง...</> : <>ยืนยันจองคิว</>}
             </button>
           )}
         </div>

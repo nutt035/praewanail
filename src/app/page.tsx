@@ -1,6 +1,7 @@
-import { Sparkles, MapPin, Camera, Star, BookOpen, CalendarHeart, Award, Search, HelpCircle, ChevronRight, Banknote, Megaphone } from "lucide-react";
+import { MapPin, Camera, Star, BookOpen, CalendarHeart, Award, Search, HelpCircle, ChevronRight, Clock, ArrowRight, ExternalLink, CheckCircle2 } from "lucide-react";
+import Script from "next/script";
 import { supabase } from "@/lib/supabase-browser";
-import { ShopSettings, Promotion, settingsToMap, DEFAULT_SETTINGS, PUBLIC_SHOP_SETTING_KEYS, Review } from "@/lib/types";
+import { ShopSettings, Promotion, settingsToMap, DEFAULT_SETTINGS, PUBLIC_SHOP_SETTING_KEYS, Review, Service } from "@/lib/types";
 import Link from "next/link";
 import CustomerCalendar from "@/components/CustomerCalendar";
 
@@ -11,6 +12,15 @@ async function getSettings(): Promise<Record<string, string>> {
   const { data } = await supabase.from("shop_settings").select("*").in("key", [...PUBLIC_SHOP_SETTING_KEYS]);
   if (data && data.length > 0) return { ...DEFAULT_SETTINGS, ...settingsToMap(data as ShopSettings[]) };
   return DEFAULT_SETTINGS;
+}
+
+async function getServices(): Promise<Service[]> {
+  const { data } = await supabase
+    .from("services")
+    .select("*")
+    .order("category", { ascending: true })
+    .order("price", { ascending: true });
+  return (data as Service[]) || [];
 }
 
 async function getActivePromotions(): Promise<Promotion[]> {
@@ -31,112 +41,169 @@ async function getReviews(): Promise<Review[]> {
     .select("*, customers(name)")
     .eq("is_published", true)
     .order("created_at", { ascending: false })
-    .limit(5);
+    .limit(10);
   return (data as Review[]) || [];
 }
 
+async function getGalleryPreview(): Promise<any[]> {
+  try {
+    const { data } = await supabase.from("shop_settings").select("value").eq("key", "gallery_images").single();
+    if (data && data.value) {
+      const parsed = JSON.parse(data.value);
+      return Array.isArray(parsed) ? parsed.slice(0, 8) : [];
+    }
+  } catch (e) {
+    console.error("Error loading gallery preview:", e);
+  }
+  return [];
+}
+
 export default async function Home() {
-  const [settings, promotions, reviews] = await Promise.all([
+  const [settings, services, promotions, reviews, galleryImages] = await Promise.all([
     getSettings(),
+    getServices(),
     getActivePromotions(),
-    getReviews()
+    getReviews(),
+    getGalleryPreview()
   ]);
 
   const isSameTime = settings.weekday_open_time === settings.weekend_open_time && settings.weekday_close_time === settings.weekend_close_time;
 
+  // คัดเลือกรายการบริการเด่นจริงจากฐานข้อมูล
+  const popularServices = services.filter(s => 
+    ["ทาสีเจล (มือ)", "ต่อpvcชิดโคน", "ทาสีลูกแก้ว", "ทาสีไซรัป", "ทาสีเจล (เท้า)", "ล้างสีเจล"].includes(s.name)
+  );
+  const displayServices = popularServices.length > 0 ? popularServices : services.slice(0, 6);
+
   return (
-    <div className="min-h-screen bg-pink-50/40 pb-20 font-sans selection:bg-pink-200">
+    <div className="min-h-screen bg-[#FFF8FA] text-[#2C1E23] pb-24 font-sans selection:bg-[#FCE4EC]">
 
-      {/* 1. Hero Section - ปรับให้หรูหรา น่าดึงดูด */}
-      <div className="relative pt-16 pb-12 px-6 overflow-hidden bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] rounded-b-[40px] border-b border-pink-100">
-        {/* Background Gradients */}
-        <div className="absolute top-0 right-0 w-80 h-80 bg-gradient-to-br from-pink-200/50 to-rose-200/50 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4"></div>
-        <div className="absolute top-0 left-0 w-64 h-64 bg-gradient-to-br from-purple-200/50 to-pink-200/50 rounded-full blur-3xl -translate-y-1/2 -translate-x-1/3"></div>
-
-        <div className="relative z-10 flex flex-col items-center text-center">
-          {/* Logo / Icon Placeholder */}
-          <div className="w-30 h-30 rounded-[2rem] bg-gradient-to-tr from-rose-400 via-pink-500 to-fuchsia-500 p-[2px] shadow-xl shadow-pink-200/60 mb-6 group cursor-pointer transition-transform hover:scale-105">
-            <div className="w-full h-full bg-white rounded-[1.9rem] flex items-center justify-center overflow-hidden">
-              {/* 💡 แอดมินสามารถนำรูปโลโก้มาใส่ในโฟลเดอร์ public/ โค้ดด้านล่างนี้ได้เลย */}
-              <img src="/logo.png" alt="โลโก้ Antoinette Nail ร้านทำเล็บ" className="w-full h-full object-cover" />
-              <Sparkles size={40} className="text-pink-500 group-hover:animate-pulse" />
-            </div>
+      {/* Header — Editorial Clean & Authentic Salon Brand */}
+      <header className="bg-white border-b border-[#FAD4DF] pt-8 pb-7 px-5 sticky top-0 z-30">
+        <div className="max-w-md mx-auto flex flex-col items-center text-center">
+          
+          {/* Logo */}
+          <div className="w-20 h-20 rounded-full bg-white border border-[#FAD4DF] p-1 shadow-[0_2px_12px_rgba(183,110,121,0.08)] overflow-hidden flex items-center justify-center mb-3">
+            <img 
+              src="/logo.png" 
+              alt="Antoinette Nail" 
+              className="w-full h-full object-contain rounded-full"
+            />
           </div>
 
-          <h1 className="text-3xl font-extrabold text-gray-900 mb-2 tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight text-[#2C1E23]">
             {settings.shop_name || "Antoinette Nail"}
           </h1>
-          <p className="text-pink-600/80 font-medium text-sm max-w-xs mb-1">
-            Nail Studio
+          <p className="text-xs text-[#825B66] mt-1 font-normal tracking-wide">
+            ร้านทำเล็บและเพนต์เล็บ รังสิต คลอง 3
           </p>
-          <div className="inline-flex items-start gap-1.5 px-3 py-2 bg-green-50 text-green-600 rounded-2xl text-[10px] font-bold border border-green-100 text-left">
-            <span className="relative flex h-2 w-2 mt-1 shrink-0">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-            </span>
-            <div className="flex flex-col">
+
+          {/* Operating hours & Location bar */}
+          <div className="mt-3.5 flex flex-wrap items-center justify-center gap-2 text-xs text-[#825B66]">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FFF0F4] border border-[#FCD6DF] text-[11px] font-medium text-[#D4496B]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D4496B]"></span>
               {isSameTime ? (
-                <span>เปิดบริการ {settings.weekday_open_time || settings.open_time} – {settings.weekday_close_time || settings.close_time} น.</span>
+                <span>เปิด {settings.weekday_open_time || settings.open_time} – {settings.weekday_close_time || settings.close_time} น.</span>
               ) : (
-                <>
-                  <span>จ-ศ {settings.weekday_open_time || settings.open_time} – {settings.weekday_close_time || settings.close_time} น.</span>
-                  <span>ส-อา {settings.weekend_open_time || settings.open_time} – {settings.weekend_close_time || settings.close_time} น.</span>
-                </>
+                <span>จ-ศ {settings.weekday_open_time || settings.open_time}–{settings.weekday_close_time || settings.close_time} | ส-อา {settings.weekend_open_time || settings.open_time}–{settings.weekend_close_time || settings.close_time}</span>
               )}
+            </span>
+
+            <a
+              href="https://maps.app.goo.gl/4i5Ga8vDcKhKrSWd8"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white border border-[#FAD4DF] text-[11px] text-[#825B66] hover:text-[#2C1E23] hover:border-[#D6C2C6] transition-colors"
+            >
+              <MapPin size={12} className="text-[#E86A82]" />
+              <span>ซอย 1/5 หมู่บ้านพฤกษา บี</span>
+            </a>
+          </div>
+
+        </div>
+      </header>
+
+      <main className="max-w-md mx-auto px-4 py-6 space-y-7">
+
+        {/* Hero Booking Card — Confident, Non-wrapping, Premium Dusty Rose Accent */}
+        <section>
+          <div className="bg-white rounded-2xl border border-[#FAD4DF] p-6 shadow-[0_4px_24px_rgba(183,110,121,0.06)] flex flex-col gap-4">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#E86A82] mb-1">
+                Online Reservation
+              </p>
+              <h2 className="text-xl font-semibold text-[#2C1E23]">
+                จองคิวทำเล็บออนไลน์
+              </h2>
+              <p className="text-xs text-[#825B66] mt-1 leading-relaxed">
+                เช็คคิวว่าง เลือกช่าง เลือกลาย และจองเวลาที่สะดวกได้ทันที
+              </p>
+            </div>
+
+            <Link
+              href="/book"
+              className="w-full flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-[#E86A82] text-white text-sm font-medium hover:bg-[#D95770] active:scale-[0.99] transition-all shadow-sm"
+            >
+              <span>เลือกวันและเวลาจองคิว</span>
+              <ArrowRight size={16} />
+            </Link>
+
+            <div className="pt-0.5 text-center">
+              <Link
+                href="/how-to"
+                className="inline-flex items-center gap-1.5 text-xs text-[#825B66] hover:text-[#D4496B] transition-colors"
+              >
+                <HelpCircle size={13} className="text-[#E86A82]" />
+                <span>จองครั้งแรก? ดูขั้นตอนการจอง & คำถามที่พบบ่อย</span>
+                <ChevronRight size={13} />
+              </Link>
             </div>
           </div>
-          <a
-            href="https://maps.app.goo.gl/4i5Ga8vDcKhKrSWd8"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-rose-500 hover:text-rose-600 transition-colors"
-          >
-            <MapPin size={14} />
-            ดูแผนที่ / นำทางมาร้าน
-          </a>
-        </div>
-      </div>
+        </section>
 
-      <main className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto px-5 py-8 space-y-10">
-
-        {/* 2. Promotions (เอามาไว้หน้าแรกตามรีเควสต์) */}
-        {promotions.length > 0 && (
-          <section>
-            <div className="flex items-end justify-between mb-4">
+        {/* Real Lookbook — ภาพถ่ายผลงานจริงของร้าน */}
+        {galleryImages.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-baseline justify-between">
               <div>
-                <h2 className="text-xl font-extrabold text-gray-900">โปรโมชั่นพิเศษ ✨</h2>
-                <p className="text-xs text-gray-500 mt-0.5">ข้อเสนอสุดคุ้มที่คุณไม่ควรพลาด</p>
+                <h2 className="text-base font-semibold text-[#2C1E23]">
+                  ผลงานลายเล็บ
+                </h2>
+                <p className="text-xs text-[#825B66]">ตัวอย่างผลงานจริงจากทางร้าน</p>
               </div>
+              <Link href="/gallery" className="text-xs text-[#E86A82] hover:underline font-medium">
+                ดูทั้งหมด
+              </Link>
             </div>
 
-            {/* Horizontal Scroll for Promotions */}
-            <div className="flex overflow-x-auto gap-4 pb-4 snap-x snap-mandatory hide-scrollbar -mx-5 px-5">
-              {promotions.map((promo) => (
-                <div key={promo.id} className="snap-center shrink-0 w-[280px] bg-gradient-to-br from-rose-400 via-pink-500 to-fuchsia-500 rounded-3xl p-[2px] shadow-lg shadow-pink-200/50">
-                  <div className="bg-white/95 backdrop-blur-sm rounded-[22px] h-full p-4 flex flex-col">
-                    <div className="flex items-start gap-3 mb-2">
-                      <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-inner ${promo.promotion_type === "discount" ? "bg-violet-100" :
-                        promo.promotion_type === "buffet" || promo.promotion_type === "bundle" ? "bg-emerald-100" : "bg-rose-100"
-                        }`}>
-                        {promo.promotion_type === "discount" && <Banknote size={20} className="text-violet-600" />}
-                        {(promo.promotion_type === "buffet" || promo.promotion_type === "bundle") && <Banknote size={20} className="text-emerald-600" />}
-                        {promo.promotion_type !== "discount" && promo.promotion_type !== "buffet" && promo.promotion_type !== "bundle" && <Megaphone size={20} className="text-rose-600" />}
-                      </div>
-                      <div>
-                        <h3 className="font-bold text-gray-900 line-clamp-1">{promo.title}</h3>
-                        {promo.promotion_type === "discount" && promo.price > 0 && (
-                          <span className="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full bg-violet-100 text-violet-700">ลด ฿{promo.price.toLocaleString("th-TH")}</span>
-                        )}
-                        {(promo.promotion_type === "buffet" || promo.promotion_type === "bundle") && promo.price > 0 && (
-                          <span className="inline-block mt-1 text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">ราคา ฿{promo.price.toLocaleString("th-TH")}</span>
-                        )}
-                      </div>
+            <div className="flex overflow-x-auto gap-3.5 pb-2 snap-x snap-mandatory -mx-4 px-4 hide-scrollbar">
+              {galleryImages.map((img: any, idx: number) => (
+                <div
+                  key={img.id || idx}
+                  className="snap-center shrink-0 w-[170px] bg-white rounded-xl border border-[#FAD4DF] overflow-hidden flex flex-col group shadow-2xs"
+                >
+                  <div className="relative aspect-[4/5] bg-[#F7F2F3] overflow-hidden">
+                    <img
+                      src={img.url}
+                      alt={img.tags?.join(", ") || "ผลงานทำเล็บ Antoinette Nail"}
+                      className="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="p-3 flex flex-col justify-between flex-1 gap-2.5">
+                    <div className="flex flex-wrap gap-1">
+                      {img.tags && img.tags.slice(0, 2).map((tag: string, tIdx: number) => (
+                        <span key={tIdx} className="text-[10px] font-normal px-2 py-0.5 rounded-md bg-[#FFF0F4] text-[#D4496B]">
+                          #{tag}
+                        </span>
+                      ))}
                     </div>
-                    {promo.description && <p className="text-xs text-gray-500 mb-3 line-clamp-2">{promo.description}</p>}
-                    <div className="mt-auto pt-3 border-t border-gray-100/50 flex items-center justify-between text-[10px] font-semibold text-gray-400">
-                      <span>{promo.valid_to ? `หมดเขต ${new Date(promo.valid_to).toLocaleDateString("th-TH", { day: "numeric", month: "short" })}` : "ไม่มีวันหมดอายุ"}</span>
-                      <Link href="/book" className="text-pink-500">จองเลย</Link>
-                    </div>
+                    <Link
+                      href={`/book?notes=${encodeURIComponent(img.tags && img.tags.length > 0 ? `จองลายสไตล์: ${img.tags.join(', ')}` : "จองลายในหน้าแรก")}`}
+                      className="text-center py-1.5 rounded-lg border border-[#FAD4DF] text-[11px] font-medium text-[#7A3E4B] hover:bg-[#E86A82] hover:text-white hover:border-[#E86A82] transition-all"
+                    >
+                      จองทำลายนี้
+                    </Link>
                   </div>
                 </div>
               ))}
@@ -144,151 +211,180 @@ export default async function Home() {
           </section>
         )}
 
-        {/* 3. Main Menu Grid - ปรับดีไซน์ให้ดู Premium ขึ้น */}
-        <section>
-          <div className="grid grid-cols-2 gap-4">
-            <Link href="/book" className="group relative overflow-hidden bg-white p-5 rounded-[2rem] shadow-sm hover:shadow-xl transition-all active:scale-95 border border-pink-50 flex flex-col items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 flex items-center justify-center text-white shadow-lg shadow-pink-200 group-hover:scale-110 transition-transform">
-                <CalendarHeart size={28} />
-              </div>
-              <div className="w-full">
-                <h3 className="font-bold text-gray-900 text-lg flex justify-between items-center w-full">จองคิว <ChevronRight size={16} className="text-pink-300 group-hover:translate-x-1 transition-transform" /></h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">เลือกเวลา & วันที่ต้องการ</p>
-              </div>
+        {/* Treatment Menu — ดึงรายการจริงจากฐานข้อมูล Supabase */}
+        <section className="bg-white rounded-2xl border border-[#FAD4DF] p-5 shadow-2xs space-y-3.5">
+          <div className="flex items-center justify-between pb-3 border-b border-[#FAD4DF]">
+            <div>
+              <h2 className="text-sm font-semibold text-[#2C1E23]">
+                บริการยอดนิยม
+              </h2>
+              <p className="text-[11px] text-[#825B66]">ราคาจริงตามระบบของร้าน Antoinette Nail</p>
+            </div>
+            <Link href="/services" className="text-xs text-[#E86A82] hover:underline font-medium">
+              ดูเมนูทั้งหมด ({services.length})
             </Link>
+          </div>
 
-            <Link href="/services" className="group relative overflow-hidden bg-white p-5 rounded-[2rem] shadow-sm hover:shadow-xl transition-all active:scale-95 border border-pink-50 flex flex-col items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-rose-50 flex items-center justify-center text-rose-500 group-hover:bg-rose-100 group-hover:scale-110 transition-all">
-                <BookOpen size={28} />
-              </div>
-              <div className="w-full">
-                <h3 className="font-bold text-gray-900 text-lg flex justify-between items-center w-full">เมนู <ChevronRight size={16} className="text-rose-300 group-hover:translate-x-1 transition-transform" /></h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">ดูรายการ & ราคา</p>
-              </div>
-            </Link>
-
-            <Link href="/member" className="group relative overflow-hidden bg-white p-5 rounded-[2rem] shadow-sm hover:shadow-xl transition-all active:scale-95 border border-pink-50 flex flex-col items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center text-amber-500 group-hover:bg-amber-100 group-hover:scale-110 transition-all">
-                <Award size={28} />
-              </div>
-              <div className="w-full">
-                <h3 className="font-bold text-gray-900 text-lg flex justify-between items-center w-full">สมาชิก <ChevronRight size={16} className="text-amber-300 group-hover:translate-x-1 transition-transform" /></h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">สะสมแต้ม & แลกของ</p>
-              </div>
-            </Link>
-
-            <Link href="/how-to" className="group relative overflow-hidden bg-white p-5 rounded-[2rem] shadow-sm hover:shadow-xl transition-all active:scale-95 border border-pink-50 flex flex-col items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-500 group-hover:bg-slate-100 group-hover:scale-110 transition-all">
-                <HelpCircle size={28} />
-              </div>
-              <div className="w-full">
-                <h3 className="font-bold text-gray-900 text-lg flex justify-between items-center w-full">วิธีใช้ <ChevronRight size={16} className="text-slate-300 group-hover:translate-x-1 transition-transform" /></h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">คู่มือจองคิวออนไลน์</p>
-              </div>
-            </Link>
-
-            <Link href="/check" className="group relative overflow-hidden bg-white p-5 rounded-[2rem] shadow-sm hover:shadow-xl transition-all active:scale-95 border border-pink-50 flex flex-col items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center text-blue-500 group-hover:bg-blue-100 group-hover:scale-110 transition-all">
-                <Search size={28} />
-              </div>
-              <div className="w-full">
-                <h3 className="font-bold text-gray-900 text-lg flex justify-between items-center w-full">ค้นหาคิว <ChevronRight size={16} className="text-blue-300 group-hover:translate-x-1 transition-transform" /></h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">เช็คคิว & ยกเลิกคิว</p>
-              </div>
-            </Link>
-
-            <Link href="/gallery" className="group relative overflow-hidden bg-white p-5 rounded-[2rem] shadow-sm hover:shadow-xl transition-all active:scale-95 border border-pink-50 flex flex-col items-start gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-fuchsia-50 flex items-center justify-center text-fuchsia-500 group-hover:bg-fuchsia-100 group-hover:scale-110 transition-all">
-                <Camera size={28} />
-              </div>
-              <div className="w-full">
-                <h3 className="font-bold text-gray-900 text-lg flex justify-between items-center w-full">ผลงาน <ChevronRight size={16} className="text-fuchsia-300 group-hover:translate-x-1 transition-transform" /></h3>
-                <p className="text-[11px] text-gray-500 mt-0.5">ดูรูปลายเล็บสวยๆ</p>
-              </div>
-            </Link>
+          <div className="space-y-2">
+            {displayServices.map((service) => (
+              <Link 
+                key={service.id}
+                href="/services"
+                className="flex items-center justify-between py-2 px-2.5 rounded-lg hover:bg-[#FFF0F4] transition-colors"
+              >
+                <div>
+                  <p className="text-xs font-medium text-[#2C1E23]">{service.name}</p>
+                  <p className="text-[10px] text-[#825B66] mt-0.5">
+                    {service.category || "บริการทำเล็บ"} · ใช้เวลาประมาณ {service.duration} นาที
+                  </p>
+                </div>
+                <div className="text-right shrink-0 ml-3">
+                  <span className="text-xs font-semibold text-[#D4496B]">
+                    {service.price > 0 ? `฿${service.price.toLocaleString("th-TH")}` : service.price_per_finger ? `฿${service.price_per_finger}/${service.unit_name || "นิ้ว"}` : "ตามแบบ"}
+                  </span>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
 
-        {/* 3.5 Customer Calendar (เช็คคิวว่าง) */}
-        <section className="bg-white rounded-[2rem] shadow-sm border border-pink-50 p-6">
-          <div className="mb-4">
-            <h2 className="font-bold text-gray-900 flex items-center gap-2 text-lg">
-              <CalendarHeart className="text-pink-500" size={20} />
-              เช็คคิวว่างเบื้องต้น
+        {/* Quick Utilities — เช็คคิว, บัตรสะสมแต้ม & วิธีใช้งาน */}
+        <section className="grid grid-cols-3 gap-2.5">
+          <Link
+            href="/check"
+            className="bg-white p-3.5 rounded-xl border border-[#FAD4DF] shadow-2xs hover:border-[#E86A82] transition-all flex flex-col justify-between min-h-[92px]"
+          >
+            <div className="w-7 h-7 rounded-lg bg-[#FFF0F4] text-[#D4496B] flex items-center justify-center">
+              <Search size={15} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#2C1E23]">เช็คสถานะคิว</p>
+              <p className="text-[10px] text-[#825B66] mt-0.5">ตรวจสอบนัดหมาย</p>
+            </div>
+          </Link>
+
+          <Link
+            href="/member"
+            className="bg-white p-3.5 rounded-xl border border-[#FAD4DF] shadow-2xs hover:border-[#E86A82] transition-all flex flex-col justify-between min-h-[92px]"
+          >
+            <div className="w-7 h-7 rounded-lg bg-[#FFF0F4] text-[#D4496B] flex items-center justify-center">
+              <Award size={15} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#2C1E23]">บัตรสะสมแต้ม</p>
+              <p className="text-[10px] text-[#825B66] mt-0.5">รับสิทธิประโยชน์</p>
+            </div>
+          </Link>
+
+          <Link
+            href="/how-to"
+            className="bg-white p-3.5 rounded-xl border border-[#FAD4DF] shadow-2xs hover:border-[#E86A82] transition-all flex flex-col justify-between min-h-[92px]"
+          >
+            <div className="w-7 h-7 rounded-lg bg-[#FFF0F4] text-[#D4496B] flex items-center justify-center">
+              <BookOpen size={15} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-[#2C1E23]">วิธีจอง & FAQ</p>
+              <p className="text-[10px] text-[#825B66] mt-0.5">3 ขั้นตอนง่ายๆ</p>
+            </div>
+          </Link>
+        </section>
+
+        {/* Active Promotions (ถ้ามี) */}
+        {promotions.length > 0 && (
+          <section className="space-y-3">
+            <div>
+              <h2 className="text-base font-semibold text-[#2C1E23]">
+                สิทธิพิเศษประจำเดือน
+              </h2>
+              <p className="text-xs text-[#825B66]">สำหรับลูกค้าที่จองคิวผ่านระบบออนไลน์</p>
+            </div>
+
+            <div className="flex overflow-x-auto gap-3 pb-2 snap-x snap-mandatory -mx-4 px-4 hide-scrollbar">
+              {promotions.map((promo) => (
+                <div 
+                  key={promo.id} 
+                  className="snap-center shrink-0 w-[270px] bg-white rounded-xl border border-[#FAD4DF] p-4 shadow-2xs flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2 mb-2">
+                      <h3 className="font-semibold text-[#2C1E23] text-xs line-clamp-1">{promo.title}</h3>
+                      {promo.promotion_type === "discount" && promo.price > 0 && (
+                        <span className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FFF0F4] text-[#D4496B] border border-[#FCD6DF]">
+                          ลด ฿{promo.price.toLocaleString("th-TH")}
+                        </span>
+                      )}
+                      {(promo.promotion_type === "buffet" || promo.promotion_type === "bundle") && promo.price > 0 && (
+                        <span className="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FFF0F4] text-[#D4496B] border border-[#FCD6DF]">
+                          ฿{promo.price.toLocaleString("th-TH")}
+                        </span>
+                      )}
+                    </div>
+                    {promo.description && (
+                      <p className="text-[11px] text-[#825B66] mb-3 line-clamp-2 leading-relaxed">
+                        {promo.description}
+                      </p>
+                    )}
+                  </div>
+                  <div className="pt-2.5 border-t border-[#FAD4DF] flex items-center justify-between text-xs">
+                    <span className="text-[#9C8C90] text-[11px]">
+                      {promo.valid_to ? `ถึง ${new Date(promo.valid_to).toLocaleDateString("th-TH", { day: "numeric", month: "short" })}` : "ไม่มีวันหมดอายุ"}
+                    </span>
+                    <Link href="/book" className="font-medium text-[#E86A82] hover:underline">
+                      จองสิทธิ์นี้
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Customer Calendar — เช็คคิวว่าง */}
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-base font-semibold text-[#2C1E23]">
+              ตารางคิวว่าง
             </h2>
-            <p className="text-xs text-gray-500 mt-1">กดที่วันเพื่อดูจำนวนคิวที่ยังว่างอยู่</p>
+            <p className="text-xs text-[#825B66]">กดเลือกวันที่เพื่อตรวจสอบจำนวนคิวว่างในแต่ละวัน</p>
           </div>
           <CustomerCalendar />
         </section>
 
-
-
-        {/* 5. Google Maps Embed */}
-        <section className="bg-white rounded-[2rem] shadow-sm border border-pink-50 overflow-hidden">
-          <div className="p-5 border-b border-gray-50">
-            <h2 className="font-bold text-gray-900 flex items-center gap-2 text-lg">
-              <MapPin className="text-rose-500" size={20} />
+        {/* Location & Map */}
+        <section className="bg-white rounded-2xl border border-[#FAD4DF] shadow-2xs overflow-hidden">
+          <div className="p-4 border-b border-[#FAD4DF]">
+            <h2 className="text-sm font-semibold text-[#2C1E23]">
               แผนที่ร้าน
             </h2>
+            <p className="text-xs text-[#825B66] mt-0.5">40/67 ซอย 1/5 หมู่บ้านพฤกษา บี รังสิต คลอง 3</p>
           </div>
           <iframe
             title="แผนที่ร้าน Antoinette Nail"
             src="https://www.google.com/maps?q=14.0419604,100.6657903&z=16&output=embed"
             width="100%"
-            height="260"
+            height="200"
             loading="lazy"
-            className="border-0 block"
+            className="border-0 block w-full"
           />
           <a
             href="https://maps.app.goo.gl/4i5Ga8vDcKhKrSWd8"
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-1.5 py-3 text-sm font-bold text-rose-500 hover:bg-rose-50 transition-colors"
+            className="flex items-center justify-center gap-1.5 py-3 text-xs font-medium text-[#D4496B] bg-[#FFF0F4] hover:bg-[#FAD4DF] transition-colors"
           >
-            <MapPin size={14} />
-            เปิดใน Google Maps
+            <MapPin size={13} />
+            เปิดนำทางใน Google Maps
           </a>
         </section>
 
-        {/* 6. Reviews Section */}
-        {reviews.length > 0 && (
-          <section className="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-[2rem] shadow-sm border border-amber-100/50 p-6 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-yellow-400/10 rounded-full blur-2xl"></div>
-            <div className="relative z-10">
-              <div className="text-center mb-5">
-                <div className="flex justify-center gap-1 mb-2">
-                  {[1, 2, 3, 4, 5].map(i => <Star key={i} size={24} className="text-yellow-400 fill-yellow-400 drop-shadow-sm" />)}
-                </div>
-                <h2 className="font-black text-gray-900 text-xl mb-1">เสียงตอบรับจากลูกค้า</h2>
-                <p className="text-sm text-gray-600">ขอบคุณทุกความไว้วางใจค่ะ 💕</p>
-              </div>
-
-              <div className="flex overflow-x-auto gap-4 pb-4 snap-x snap-mandatory hide-scrollbar -mx-6 px-6">
-                {reviews.map((review) => (
-                  <div key={review.id} className="snap-center shrink-0 w-[260px] bg-white/80 backdrop-blur-md border border-white rounded-2xl p-5 shadow-[0_4px_20px_rgb(0,0,0,0.03)] flex flex-col">
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="w-10 h-10 bg-pink-100 rounded-full flex items-center justify-center text-pink-600 font-bold uppercase">
-                        {(review.customers?.name || "K")[0]}
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-gray-900">{review.customers?.name || "คุณลูกค้า"}</p>
-                        <div className="flex gap-0.5 mt-0.5">
-                          {[...Array(5)].map((_, i) => (
-                            <Star key={i} size={10} className={i < review.rating ? "text-yellow-400 fill-yellow-400" : "text-gray-200 fill-gray-200"} />
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                    <p className="text-xs text-gray-600 italic flex-1">&ldquo;{review.comment}&rdquo;</p>
-                    <p className="text-[9px] text-gray-400 mt-3 text-right">
-                      {new Date(review.created_at).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+        {/* Google Maps Reviews — ซิงค์สดอัตโนมัติจาก Google Maps ด้วย Elfsight Widget */}
+        <section className="space-y-3">
+          <div className="bg-white rounded-2xl border border-[#FAD4DF] p-3.5 shadow-2xs overflow-hidden">
+            <Script src="https://elfsightcdn.com/platform.js" strategy="lazyOnload" />
+            <div className="elfsight-app-656c3680-1581-40ee-86c1-441cba136b29" data-elfsight-app-lazy />
+          </div>
+        </section>
 
       </main>
     </div>

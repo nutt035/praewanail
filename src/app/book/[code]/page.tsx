@@ -19,13 +19,91 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isCompressing, setIsCompressing] = useState(false);
   const [uploadResult, setUploadResult] = useState<any>(null);
   const [slipFile, setSlipFile] = useState<File | null>(null);
+  const [slipPreviewUrl, setSlipPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     fetchBooking();
     fetchSettings();
   }, []);
+
+  // ฟังก์ชันบีบอัดรูปภาพและแปลงเป็น JPEG ก่อนส่ง เพื่อแก้ปัญหา iPhone HEIC และไฟล์ใหญ่เกิน 8MB
+  async function compressAndSetImage(file: File) {
+    setIsCompressing(true);
+    setUploadResult(null);
+
+    try {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const MAX_DIM = 1600;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height) {
+            if (width > MAX_DIM) {
+              height = Math.round((height * MAX_DIM) / width);
+              width = MAX_DIM;
+            }
+          } else {
+            if (height > MAX_DIM) {
+              width = Math.round((width * MAX_DIM) / height);
+              height = MAX_DIM;
+            }
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            canvas.toBlob(
+              (blob) => {
+                if (blob) {
+                  const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
+                    type: "image/jpeg",
+                    lastModified: Date.now(),
+                  });
+                  setSlipFile(compressedFile);
+                  setSlipPreviewUrl(URL.createObjectURL(blob));
+                } else {
+                  setSlipFile(file);
+                  setSlipPreviewUrl(URL.createObjectURL(file));
+                }
+                setIsCompressing(false);
+              },
+              "image/jpeg",
+              0.88
+            );
+          } else {
+            setSlipFile(file);
+            setSlipPreviewUrl(URL.createObjectURL(file));
+            setIsCompressing(false);
+          }
+        };
+        img.onerror = () => {
+          setSlipFile(file);
+          setSlipPreviewUrl(URL.createObjectURL(file));
+          setIsCompressing(false);
+        };
+        img.src = e.target?.result as string;
+      };
+      reader.onerror = () => {
+        setSlipFile(file);
+        setSlipPreviewUrl(URL.createObjectURL(file));
+        setIsCompressing(false);
+      };
+      reader.readAsDataURL(file);
+    } catch {
+      setSlipFile(file);
+      setSlipPreviewUrl(URL.createObjectURL(file));
+      setIsCompressing(false);
+    }
+  }
 
   async function fetchBooking() {
     setLoading(true);
@@ -179,24 +257,113 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
               </div>
             )}
 
-            <div className="border-t border-pink-100 pt-4">
-              <p className="text-xs font-semibold text-slate-500 mb-2">อัพโหลดสลิป</p>
-              <label className="flex flex-col items-center gap-2 p-4 border-2 border-dashed border-pink-200 rounded-xl cursor-pointer hover:bg-pink-50/50 transition-colors">
-                <Upload size={24} className="text-rose-300" />
-                <span className="text-sm text-slate-500">{slipFile ? slipFile.name : "เลือกรูปสลิป"}</span>
-                <input type="file" accept="image/*" className="hidden" onChange={e => setSlipFile(e.target.files?.[0] || null)} />
-              </label>
+            <div className="border-t border-[#FAD4DF] pt-4">
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-semibold text-[#2C1E23]">อัพโหลดสลิปเพื่อตรวจสอบอัตโนมัติ</p>
+                <span className="text-[10px] text-[#D4496B] bg-[#FFF0F4] px-2 py-0.5 rounded-full font-medium">ตรวจผ่าน QR ทันที 24 ชม.</span>
+              </div>
 
-              {slipFile && (
-                <button onClick={uploadSlip} disabled={uploading}
-                  className="w-full mt-3 py-3 bg-gradient-to-r from-rose-400 to-pink-500 text-white font-bold rounded-xl shadow-lg disabled:opacity-50 flex items-center justify-center gap-2">
-                  {uploading ? <><Loader2 size={16} className="animate-spin" /> กำลังตรวจสอบ...</> : <><Upload size={16} /> ส่งสลิป</>}
+              {/* Upload area */}
+              {!slipPreviewUrl ? (
+                <label className="flex flex-col items-center gap-2 p-5 border-2 border-dashed border-[#FAD4DF] rounded-xl cursor-pointer hover:bg-[#FFF0F4]/50 hover:border-[#D6BCC2] transition-colors">
+                  <div className="w-10 h-10 rounded-full bg-[#FFF0F4] flex items-center justify-center text-[#D4496B]">
+                    <Upload size={18} />
+                  </div>
+                  <span className="text-xs font-medium text-[#684550]">แตะเพื่อเลือกรูปสลิปจากเครื่อง</span>
+                  <span className="text-[10px] text-[#A6979B]">รองรับรูปถ่ายจากมือถือทุกรุ่น (JPG, PNG, HEIC)</span>
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    className="hidden" 
+                    disabled={isCompressing || uploading}
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      if (file) compressAndSetImage(file);
+                    }} 
+                  />
+                </label>
+              ) : (
+                <div className="p-3 bg-[#FAF8F8] border border-[#FAD4DF] rounded-xl space-y-3">
+                  <div className="flex items-center gap-3">
+                    <img 
+                      src={slipPreviewUrl} 
+                      alt="สลิปโอนเงิน" 
+                      className="w-14 h-18 object-cover rounded-lg border border-[#FAD4DF] shadow-2xs shrink-0" 
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-[#2C1E23] truncate">
+                        {slipFile?.name || "สลิปที่เลือก"}
+                      </p>
+                      <p className="text-[10px] text-emerald-600 flex items-center gap-1 mt-0.5 font-medium">
+                        <CheckCircle2 size={11} /> พร้อมส่งตรวจสอบ
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSlipFile(null);
+                        setSlipPreviewUrl(null);
+                        setUploadResult(null);
+                      }}
+                      className="text-xs text-[#D4496B] hover:underline shrink-0 p-1"
+                    >
+                      เปลี่ยนรูป
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {isCompressing && (
+                <div className="mt-2.5 flex items-center justify-center gap-2 py-2.5 text-xs text-[#D4496B] bg-[#FFF0F4] rounded-xl border border-[#FCD6DF]">
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>กำลังปรับแต่งรูปภาพให้พร้อมส่ง...</span>
+                </div>
+              )}
+
+              {slipFile && !isCompressing && (
+                <button 
+                  onClick={uploadSlip} 
+                  disabled={uploading}
+                  className="w-full mt-3 py-3 bg-[#E86A82] text-white font-medium text-xs tracking-wide rounded-xl shadow-xs hover:bg-[#D95770] disabled:opacity-50 flex items-center justify-center gap-2 transition-colors"
+                >
+                  {uploading ? (
+                    <><Loader2 size={14} className="animate-spin" /> กำลังตรวจสอบสลิปกับระบบธนาคาร...</>
+                  ) : (
+                    <><Upload size={14} /> ตรวจสอบสลิปและยืนยันคิว</>
+                  )}
                 </button>
               )}
 
               {uploadResult && (
-                <div className={`mt-3 p-3 rounded-xl text-sm ${uploadResult.verified ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : uploadResult.success === false ? "bg-rose-50 text-rose-600 border border-rose-200" : "bg-amber-50 text-amber-700 border border-amber-200"}`}>
-                  {uploadResult.message}
+                <div className={`mt-3 p-3.5 rounded-xl text-xs leading-relaxed ${
+                  uploadResult.verified 
+                    ? "bg-emerald-50 text-emerald-800 border border-emerald-200" 
+                    : "bg-rose-50 text-rose-700 border border-rose-200"
+                }`}>
+                  <p className="font-semibold">
+                    {uploadResult.verified ? "ตรวจสอบสลิปสำเร็จ! ชำระมัดจำเรียบร้อย" : "ไม่สามารถตรวจสอบสลิปได้อัตโนมัติ"}
+                  </p>
+                  <p className="mt-1 text-[11px] opacity-90">
+                    {uploadResult.message || uploadResult.error || "หากระบบไม่สามารถอ่าน QR code ได้ กรุณากดส่งสลิปให้แอดมินทาง LINE ด้านล่างค่ะ"}
+                  </p>
+                </div>
+              )}
+
+              {/* ปุ่มทางเลือกสำหรับลูกค้าที่ต้องการส่งสลิปผ่าน LINE โดยตรง */}
+              {hasLine && (
+                <div className="mt-4 pt-3.5 border-t border-[#FAD4DF] text-center">
+                  <p className="text-[11px] text-[#825B66] mb-2">
+                    แนบรูปสลิปไม่ได้ หรือระบบอ่าน QR ไม่ผ่าน?
+                  </p>
+                  <a
+                    href={`https://line.me/R/oaMessage/${lineId}/?text=${encodeURIComponent(`แจ้งชำระมัดจำคิว ${code} ค่ะ (แนบสลิปในแชตนี้ได้เลย)`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-[#06C755]/30 bg-[#06C755]/5 text-[#059640] text-xs font-medium hover:bg-[#06C755]/10 transition-colors"
+                  >
+                    <MessageCircle size={15} />
+                    <span>ส่งสลิปผ่านแชต LINE ให้แอดมินตรวจสอบแทน (ไม่ต้องคัดลอกรหัส)</span>
+                  </a>
                 </div>
               )}
             </div>
