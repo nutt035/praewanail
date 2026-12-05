@@ -1,7 +1,10 @@
 import "server-only";
 
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { writeAuditLog } from "./audit-log";
-import type { ImageMimeType } from "./private-uploads";
+import { privateUploadsRoot, type ImageMimeType } from "./private-uploads";
+import { detectSlipQrCode, hashQrText } from "./qr-detector";
 import { storeBookingSlip } from "./slip-storage";
 import { resolveSlipOkConfig } from "./slipok-config";
 import { createSupabaseAdminClient } from "./supabase-admin";
@@ -28,6 +31,37 @@ export type VerifyBookingSlipResult =
       status: "rejected" | "incomplete" | "not_configured";
       message: string;
     };
+
+function qrHashFilePath(): string {
+  return path.join(privateUploadsRoot(), "verified-qr-hashes.json");
+}
+
+async function loadQrHashSet(): Promise<Set<string>> {
+  try {
+    const raw = await fs.readFile(qrHashFilePath(), "utf8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter((x) => typeof x === "string")) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+async function hasVerifiedQrHash(qrHash: string): Promise<boolean> {
+  const hashes = await loadQrHashSet();
+  return hashes.has(qrHash);
+}
+
+async function recordVerifiedQrHash(qrHash: string): Promise<void> {
+  try {
+    await fs.mkdir(privateUploadsRoot(), { recursive: true, mode: 0o700 });
+    const hashes = await loadQrHashSet();
+    hashes.add(qrHash);
+    const trimmed = Array.from(hashes).slice(-5000);
+    await fs.writeFile(qrHashFilePath(), JSON.stringify(trimmed), { mode: 0o600 });
+  } catch (error: unknown) {
+    console.warn("[QR_HASH_CACHE_WRITE_FAILED]", error instanceof Error ? error.message : error);
+  }
+}
 
 async function notifyOwnerWithSlip(
   imageBuffer: Buffer,
@@ -77,6 +111,32 @@ export async function verifyAndRecordBookingSlip(params: {
     };
   }
 
+  const qrText = detectSlipQrCode(imageBuffer, mimeType);
+  const qrHash = qrText ? hashQrText(qrText) : null;
+
+  if (qrHash && await hasVerifiedQrHash(qrHash)) {
+    await notifyOwnerWithSlip(
+      imageBuffer,
+      mimeType,
+      bookingCode,
+      "⚠️ สลิปซ้ำ — เคยใช้ยืนยันการชำระเงินแล้ว (กันซ้ำก่อนส่ง SlipOK)",
+      source,
+    );
+    await writeAuditLog({
+      action: "payment.slip.duplicate",
+      actorType: "customer",
+      entityType: "booking",
+      entityId: bookingId,
+      metadata: { bookingCode, source, detectedBy: "local_qr_cache" },
+      request,
+    });
+    return {
+      status: "duplicate",
+      transactionId: "",
+      message: "สลิปนี้ถูกใช้ยืนยันการชำระเงินแล้ว",
+    };
+  }
+
   const supabase = createSupabaseAdminClient();
   await storeBookingSlip(bookingId, imageBuffer, mimeType);
 
@@ -88,6 +148,30 @@ export async function verifyAndRecordBookingSlip(params: {
   );
 
   if (!result.success || !result.data) {
+    if (result.isDuplicate) {
+      if (qrHash) await recordVerifiedQrHash(qrHash);
+      await notifyOwnerWithSlip(
+        imageBuffer,
+        mimeType,
+        bookingCode,
+        "⚠️ สลิปซ้ำ — SlipOK แจ้งว่าสลิปนี้ถูกใช้แล้ว",
+        source,
+      );
+      await writeAuditLog({
+        action: "payment.slip.duplicate",
+        actorType: "customer",
+        entityType: "booking",
+        entityId: bookingId,
+        metadata: { bookingCode, source, detectedBy: "slipok_1012" },
+        request,
+      });
+      return {
+        status: "duplicate",
+        transactionId: "",
+        message: "สลิปนี้ถูกใช้ยืนยันการชำระเงินแล้ว",
+      };
+    }
+
     console.warn("[SLIPOK_VERIFICATION_REJECTED]", result.message);
     await notifyOwnerWithSlip(
       imageBuffer,
@@ -138,6 +222,7 @@ export async function verifyAndRecordBookingSlip(params: {
   }
 
   if (existingPayment) {
+    if (qrHash) await recordVerifiedQrHash(qrHash);
     await notifyOwnerWithSlip(
       imageBuffer,
       mimeType,
@@ -177,6 +262,10 @@ export async function verifyAndRecordBookingSlip(params: {
 
   if (paymentError) {
     throw new Error(`Could not record payment: ${paymentError.message}`);
+  }
+
+  if (qrHash) {
+    await recordVerifiedQrHash(qrHash);
   }
 
   if (isAmountOk) {
@@ -232,6 +321,8 @@ export async function verifyAndRecordBookingSlip(params: {
       requiredAmount,
       transactionId,
       source,
+      sendingBank: result.data.sendingBank,
+      receivingBank: result.data.receivingBank,
     },
     request,
   });

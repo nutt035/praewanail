@@ -6,6 +6,7 @@
 
 export interface SlipOkResult {
   success: boolean;
+  isDuplicate?: boolean;
   data?: {
     amount: number;
     transRef: string;
@@ -37,6 +38,7 @@ export async function verifySlip(
     const blob = new Blob([uint8], { type: mimeType });
     const extension = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
     formData.append("files", blob, `slip.${extension}`);
+    formData.append("log", "true");
 
     const res = await fetch(
       `https://api.slipok.com/api/line/apikey/${branchId}`,
@@ -56,6 +58,7 @@ export async function verifySlip(
     }
 
     const response = json as {
+      code?: number;
       data?: {
         amount?: string | number;
         transRef?: string;
@@ -89,7 +92,11 @@ export async function verifySlip(
       };
     }
 
-    return { success: false, message: response.message || "Verification failed" };
+    return {
+      success: false,
+      isDuplicate: response.code === 1012,
+      message: response.message || "Verification failed",
+    };
   } catch (error: unknown) {
     return {
       success: false,

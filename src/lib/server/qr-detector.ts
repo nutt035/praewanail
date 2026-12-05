@@ -1,9 +1,14 @@
 import "server-only";
 
+import crypto from "node:crypto";
 import jpeg from "jpeg-js";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import type { ImageMimeType } from "./private-uploads";
+
+export function hashQrText(qrText: string): string {
+  return crypto.createHash("sha256").update(qrText.trim()).digest("hex");
+}
 
 const MAX_SCAN_WIDTH = 1400;
 

@@ -356,7 +356,7 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
                     แนบรูปสลิปไม่ได้ หรือต้องการส่งสลิปผ่าน LINE?
                   </p>
                   <a
-                    href={`https://line.me/R/oaMessage/${lineId}/?${encodeURIComponent(`แจ้งชำระมัดจำคิว ${code} ค่ะ`)}`}
+                    href={`https://line.me/R/oaMessage/${lineId}/?${encodeURIComponent(code)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-[#06C755]/30 bg-[#06C755]/5 text-[#059640] text-xs font-medium hover:bg-[#06C755]/10 transition-colors"
@@ -381,7 +381,7 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
               ส่งรูปลายเล็บหรือเรฟที่ต้องการให้ช่างดูล่วงหน้าได้เลยนะคะ
             </p>
             <a
-              href={`https://line.me/R/oaMessage/${lineId}/`}
+              href={`https://line.me/R/oaMessage/${lineId}/?${encodeURIComponent(code)}`}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center justify-center gap-2 w-full py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-medium rounded-xl shadow-2xs transition-colors"
