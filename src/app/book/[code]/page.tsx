@@ -353,16 +353,16 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
               {hasLine && (
                 <div className="mt-4 pt-3.5 border-t border-[#FAD4DF] text-center">
                   <p className="text-[11px] text-[#825B66] mb-2">
-                    แนบรูปสลิปไม่ได้ หรือระบบอ่าน QR ไม่ผ่าน?
+                    แนบรูปสลิปไม่ได้ หรือต้องการส่งสลิปผ่าน LINE?
                   </p>
                   <a
-                    href={`https://line.me/R/oaMessage/${lineId}/?text=${encodeURIComponent(`แจ้งชำระมัดจำคิว ${code} ค่ะ (แนบสลิปในแชตนี้ได้เลย)`)}`}
+                    href={`https://line.me/R/oaMessage/${lineId}/`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-[#06C755]/30 bg-[#06C755]/5 text-[#059640] text-xs font-medium hover:bg-[#06C755]/10 transition-colors"
                   >
                     <MessageCircle size={15} />
-                    <span>ส่งสลิปผ่านแชต LINE ให้แอดมินตรวจสอบแทน (ไม่ต้องคัดลอกรหัส)</span>
+                    <span>ส่งสลิปผ่านแชต LINE ให้ร้านตรวจสอบ</span>
                   </a>
                 </div>
               )}
@@ -370,16 +370,23 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
           </div>
         )}
 
-        {/* LINE Link */}
-        {hasLine && (
-          <div className="bg-gradient-to-r from-green-500 to-emerald-600 rounded-2xl p-5 text-white">
-            <h4 className="font-bold flex items-center gap-2 mb-2"><MessageCircle size={16} /> {isPaid ? "ส่งรูปแบบเล็บผ่าน LINE" : "ยืนยันผ่าน LINE"}</h4>
-            <p className="text-sm text-green-100 mb-4">
-              {isPaid ? "แอดไลน์แล้วส่งรูปลายเล็บที่ต้องการมาได้เลย" : `แอดไลน์แล้วส่งรหัส ${code} เพื่อยืนยัน`}
+        {/* LINE Link — แสดงเฉพาะเมื่อชำระมัดจำแล้ว เพื่อส่งรูปลายเล็บ */}
+        {hasLine && isPaid && (
+          <div className="bg-white border border-[#FAD4DF] rounded-2xl p-5 shadow-2xs">
+            <h4 className="font-semibold text-[#2C1E23] text-sm flex items-center gap-2 mb-1.5">
+              <MessageCircle size={16} className="text-[#06C755]" />
+              ส่งรูปลายเล็บผ่าน LINE
+            </h4>
+            <p className="text-xs text-[#825B66] mb-3.5">
+              ส่งรูปลายเล็บหรือเรฟที่ต้องการให้ช่างดูล่วงหน้าได้เลยนะคะ
             </p>
-            <a href={`https://line.me/R/ti/p/~${lineId}`} target="_blank" rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full py-3 bg-white text-green-600 font-bold rounded-xl shadow-sm hover:shadow-md transition-all">
-              <MessageCircle size={18} /> เปิด LINE
+            <a
+              href={`https://line.me/R/oaMessage/${lineId}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-center gap-2 w-full py-2.5 bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-medium rounded-xl shadow-2xs transition-colors"
+            >
+              <MessageCircle size={16} /> เปิดแชต LINE
             </a>
           </div>
         )}

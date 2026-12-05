@@ -169,14 +169,9 @@ export async function verifyAndRecordBookingSlip(params: {
       booking_id: bookingId,
       amount: slipAmount,
       payment_type: "deposit",
-      payment_status: isAmountOk ? "verified" : "pending",
-      slip_verified: isAmountOk,
+      payment_status: isAmountOk ? "completed" : "pending",
       transaction_id: transactionId,
-      bank_info: {
-        sendingBank: result.data.sendingBank,
-        receivingBank: result.data.receivingBank,
-        sender: result.data.sender,
-      },
+      paid_at: isAmountOk ? new Date().toISOString() : null,
     },
   ]);
 
