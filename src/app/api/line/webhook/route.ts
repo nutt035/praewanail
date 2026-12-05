@@ -3,11 +3,14 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { LineClient } from "@/lib/line-client";
 import { getOrCreateChatUser, saveChatMessage } from "@/lib/chat-service";
-import { rememberLineReplyToken } from "@/lib/server/line-reply-cache";
-import { createSupabaseAdminClient } from "@/lib/server/supabase-admin";
 import { detectLineImageMime, storeLineImage } from "@/lib/server/line-image-storage";
+import { rememberLineReplyToken } from "@/lib/server/line-reply-cache";
+import { detectSlipQrCode } from "@/lib/server/qr-detector";
+import { verifyAndRecordBookingSlip } from "@/lib/server/slip-verification";
+import { createSupabaseAdminClient } from "@/lib/server/supabase-admin";
 import { resolveTelegramConfig } from "@/lib/server/telegram-config";
 import { sendTelegramPhoto } from "@/lib/telegram";
+
 const MAX_LINE_IMAGE_BYTES = 10 * 1024 * 1024;
 
 type LineWebhookEvent = {
@@ -32,6 +35,49 @@ function escapeHtml(value: string) {
 async function deliverText(line: LineClient, userId: string, replyToken: string | undefined, text: string) {
   const replied = replyToken ? await line.replyMessage(replyToken, text) : false;
   if (!replied && !await line.pushMessage(userId, text)) throw new Error("LINE delivery failed");
+}
+
+async function findLatestUnpaidBookingForLineUser(
+  db: SupabaseClient,
+  lineUserId: string,
+): Promise<{ id: string; bookingCode: string; depositRequired: number; customerName: string } | null> {
+  const { data: account } = await db
+    .from("line_accounts")
+    .select("customer_id")
+    .eq("line_user_id", lineUserId)
+    .maybeSingle();
+
+  let customerId = account?.customer_id || null;
+  if (!customerId) {
+    const { data: customer } = await db
+      .from("customers")
+      .select("id")
+      .eq("line_id", lineUserId)
+      .maybeSingle();
+    customerId = customer?.id || null;
+  }
+
+  if (!customerId) return null;
+
+  const { data: booking } = await db
+    .from("bookings")
+    .select("id, booking_code, deposit_required, customers(name)")
+    .eq("customer_id", customerId)
+    .eq("deposit_paid", false)
+    .neq("status", "cancelled")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (!booking?.id || !booking.booking_code) return null;
+
+  const customerObj = Array.isArray(booking.customers) ? booking.customers[0] : booking.customers;
+  return {
+    id: booking.id,
+    bookingCode: booking.booking_code,
+    depositRequired: Number(booking.deposit_required) || 0,
+    customerName: customerObj?.name || "",
+  };
 }
 
 export async function POST(req: NextRequest) {
@@ -70,16 +116,76 @@ export async function POST(req: NextRequest) {
           await handleBookingLink(line, supabase, userId, chatUserId, event.replyToken, bookingCode);
           continue;
         }
-
       }
 
       if (event.message?.type === "image" && event.message.id) {
         if (event.replyToken) rememberLineReplyToken(chatUserId, event.replyToken);
         const imageBuffer = await line.getMessageContent(event.message.id);
         if (!imageBuffer || imageBuffer.byteLength > MAX_LINE_IMAGE_BYTES) continue;
+
         const mimeType = detectLineImageMime(imageBuffer);
         const stored = await storeLineImage(chatUserId, imageBuffer, mimeType);
-        await saveChatMessage(chatUserId, "inbound", "รูปอ้างอิงจากลูกค้า", "image", stored.url);
+        const qrText = detectSlipQrCode(imageBuffer, mimeType);
+        const unpaidBooking = qrText
+          ? await findLatestUnpaidBookingForLineUser(supabase, userId)
+          : null;
+
+        if (qrText && unpaidBooking) {
+          await saveChatMessage(
+            chatUserId,
+            "inbound",
+            `สลิปโอนเงิน (${unpaidBooking.bookingCode})`,
+            "image",
+            stored.url,
+          );
+
+          const result = await verifyAndRecordBookingSlip({
+            bookingId: unpaidBooking.id,
+            bookingCode: unpaidBooking.bookingCode,
+            depositRequired: unpaidBooking.depositRequired,
+            imageBuffer,
+            mimeType,
+            source: "line",
+            request: req,
+          });
+
+          const customerName = unpaidBooking.customerName || profile?.displayName || "ลูกค้า";
+          let replyText = "";
+
+          if (result.status === "verified") {
+            replyText =
+              `ได้รับยอดมัดจำเรียบร้อยแล้วค่ะ คุณ${customerName} ✅\n\n` +
+              `📌 รหัสคิว: ${unpaidBooking.bookingCode}\n` +
+              `💰 ยอดโอน: ฿${result.slipAmount.toLocaleString()}\n\n` +
+              `ยืนยันคิวให้เรียบร้อยแล้วนะคะ 💕\n` +
+              `สามารถส่งรูปลายเล็บที่ต้องการทำเพิ่มเติมในแชทนี้ได้เลยค่ะ 💅✨`;
+          } else if (result.status === "underpaid") {
+            replyText =
+              `ได้รับสลิปของคิว ${unpaidBooking.bookingCode} แล้วค่ะ 🙏\n\n` +
+              `แต่ยอดโอน (฿${result.slipAmount.toLocaleString()}) ยังไม่ครบตามยอดมัดจำที่กำหนด (฿${result.requiredAmount.toLocaleString()}) ค่ะ\n` +
+              `รบกวนโอนส่วนต่างเพิ่มเติม หรือรอแอดมินตรวจสอบสักครู่นะคะ 💕`;
+          } else if (result.status === "duplicate") {
+            replyText =
+              `สลิปนี้เคยถูกใช้ยืนยันการชำระเงินไปแล้วค่ะ 🙏\n` +
+              `รบกวนตรวจสอบและส่งสลิปโอนเงินรายการใหม่อีกครั้งนะคะ (คิว ${unpaidBooking.bookingCode})`;
+          } else {
+            replyText =
+              `ได้รับรูปสลิปของคิว ${unpaidBooking.bookingCode} เรียบร้อยแล้วค่ะ 🙏\n\n` +
+              `แต่ระบบไม่สามารถอ่าน QR Code บนสลิปอัตโนมัติได้ เดี๋ยวแอดมินจะรีบตรวจสอบและยืนยันคิวกลับให้สักครู่นะคะ 💕`;
+          }
+
+          await deliverText(line, userId, event.replyToken, replyText);
+          await saveChatMessage(chatUserId, "outbound", replyText);
+          continue;
+        }
+
+        await saveChatMessage(
+          chatUserId,
+          "inbound",
+          qrText ? "สลิปโอนเงินจากลูกค้า" : "รูปอ้างอิงจากลูกค้า",
+          "image",
+          stored.url,
+        );
         await notifyReferenceImage(
           supabase,
           userId,
@@ -87,6 +193,14 @@ export async function POST(req: NextRequest) {
           imageBuffer,
           mimeType,
         );
+
+        if (qrText) {
+          const promptReply =
+            `ได้รับรูปสลิปของคุณแล้วค่ะ 💕\n` +
+            `หากต้องการให้ระบบยืนยันคิวอัตโนมัติ รบกวนพิมพ์รหัสการจอง (เช่น BKG-XXXX) ส่งเข้ามาในแชทนี้ หรือรอแอดมินตรวจสอบให้สักครู่นะคะ 💅✨`;
+          await deliverText(line, userId, event.replyToken, promptReply);
+          await saveChatMessage(chatUserId, "outbound", promptReply);
+        }
       }
     }
     return NextResponse.json({ success: true });
@@ -132,10 +246,16 @@ async function handleBookingLink(
   replyToken: string | undefined,
   bookingCode: string,
 ) {
-  const { data: booking } = await db.from("bookings")
-    .select("id,customer_id,customers(name)").eq("booking_code", bookingCode).maybeSingle();
+  const { data: booking } = await db
+    .from("bookings")
+    .select("id, customer_id, deposit_paid, deposit_required, customers(name)")
+    .eq("booking_code", bookingCode)
+    .maybeSingle();
+
   if (!booking) {
-    const message = `ขออภัยค่ะ ไม่พบรหัสการจอง ${bookingCode}`;
+    const message =
+      `ขออภัยค่ะ ไม่พบรหัสการจอง ${bookingCode} ในระบบ 🙏\n` +
+      `รบกวนตรวจสอบรหัสอีกครั้ง หรือแจ้งชื่อและเบอร์โทรให้แอดมินช่วยเช็คได้เลยนะคะ 💕`;
     await deliverText(line, userId, replyToken, message);
     await saveChatMessage(chatUserId, "outbound", message);
     return;
@@ -152,7 +272,14 @@ async function handleBookingLink(
 
   const customer = Array.isArray(booking.customers) ? booking.customers[0] : booking.customers;
   const customerName = customer?.name || profile?.displayName || "ลูกค้า";
-  const message = `สวัสดีค่ะ คุณ${customerName}! 💅\n\nยืนยันตัวตนกับคิว ${bookingCode} เรียบร้อยแล้วค่ะ\nส่งรูปแบบเล็บที่ต้องการมาได้เลยนะคะ ✨`;
+
+  const depositRequired = Number(booking.deposit_required) || 0;
+  const depositText = depositRequired > 0 ? ` (฿${depositRequired.toLocaleString()})` : "";
+
+  const message = booking.deposit_paid
+    ? `สวัสดีค่ะ คุณ${customerName} 💅✨\n\nเชื่อมบัญชี LINE กับคิว ${bookingCode} เรียบร้อยแล้วค่ะ (ชำระมัดจำแล้ว ✅)\nหากมีแบบเล็บหรือเรฟที่อยากทำ ส่งรูปเข้ามาในแชทนี้ให้ช่างดูได้เลยนะคะ 💕`
+    : `สวัสดีค่ะ คุณ${customerName} 💅✨\n\nเชื่อมบัญชี LINE กับคิว ${bookingCode} เรียบร้อยแล้วค่ะ\nสามารถส่งรูปสลิปโอนเงินมัดจำ${depositText} เข้ามาในแชทนี้ได้เลยนะคะ ระบบจะตรวจสอบและยืนยันคิวให้อัตโนมัติทันทีค่ะ 💕`;
+
   await deliverText(line, userId, replyToken, message);
   await saveChatMessage(chatUserId, "outbound", message);
 }
