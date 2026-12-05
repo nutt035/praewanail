@@ -356,13 +356,13 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
                     แนบรูปสลิปไม่ได้ หรือต้องการส่งสลิปผ่าน LINE?
                   </p>
                   <a
-                    href={`https://line.me/R/oaMessage/${lineId}/`}
+                    href={`https://line.me/R/oaMessage/${lineId}/?${encodeURIComponent(`แจ้งชำระมัดจำคิว ${code} ค่ะ`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 rounded-xl border border-[#06C755]/30 bg-[#06C755]/5 text-[#059640] text-xs font-medium hover:bg-[#06C755]/10 transition-colors"
                   >
                     <MessageCircle size={15} />
-                    <span>ส่งสลิปผ่านแชต LINE ให้ร้านตรวจสอบ</span>
+                    <span>ส่งสลิปผ่านแชต LINE (แนบรหัสคิวให้อัตโนมัติ)</span>
                   </a>
                 </div>
               )}
