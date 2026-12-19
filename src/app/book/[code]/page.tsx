@@ -29,78 +29,62 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
     fetchSettings();
   }, []);
 
-  // ฟังก์ชันบีบอัดรูปภาพและแปลงเป็น JPEG ก่อนส่ง เพื่อแก้ปัญหา iPhone HEIC และไฟล์ใหญ่เกิน 8MB
+  // ฟังก์ชันบีบอัดรูปภาพและแปลงเป็น JPEG ก่อนส่ง (ใช้ ObjectURL เพื่อไม่ให้กิน RAM บนมือถือ/LINE WebView)
   async function compressAndSetImage(file: File) {
     setIsCompressing(true);
     setUploadResult(null);
 
+    const sourceUrl = URL.createObjectURL(file);
     try {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const MAX_DIM = 1600;
-          let width = img.width;
-          let height = img.height;
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("image_decode_failed"));
+        el.src = sourceUrl;
+      });
 
-          if (width > height) {
-            if (width > MAX_DIM) {
-              height = Math.round((height * MAX_DIM) / width);
-              width = MAX_DIM;
-            }
-          } else {
-            if (height > MAX_DIM) {
-              width = Math.round((width * MAX_DIM) / height);
-              height = MAX_DIM;
-            }
-          }
+      const canvas = document.createElement("canvas");
+      const MAX_DIM = 1600;
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
 
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            canvas.toBlob(
-              (blob) => {
-                if (blob) {
-                  const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
-                    type: "image/jpeg",
-                    lastModified: Date.now(),
-                  });
-                  setSlipFile(compressedFile);
-                  setSlipPreviewUrl(URL.createObjectURL(blob));
-                } else {
-                  setSlipFile(file);
-                  setSlipPreviewUrl(URL.createObjectURL(file));
-                }
-                setIsCompressing(false);
-              },
-              "image/jpeg",
-              0.88
-            );
-          } else {
-            setSlipFile(file);
-            setSlipPreviewUrl(URL.createObjectURL(file));
-            setIsCompressing(false);
-          }
-        };
-        img.onerror = () => {
-          setSlipFile(file);
-          setSlipPreviewUrl(URL.createObjectURL(file));
-          setIsCompressing(false);
-        };
-        img.src = e.target?.result as string;
-      };
-      reader.onerror = () => {
+      if (width > height) {
+        if (width > MAX_DIM) {
+          height = Math.round((height * MAX_DIM) / width);
+          width = MAX_DIM;
+        }
+      } else if (height > MAX_DIM) {
+        width = Math.round((width * MAX_DIM) / height);
+        height = MAX_DIM;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("canvas_unavailable");
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const blob = await new Promise<Blob | null>((resolve) => {
+        canvas.toBlob((result) => resolve(result), "image/jpeg", 0.88);
+      });
+
+      if (blob) {
+        const safeName = (file.name || "slip").replace(/\.[^/.]+$/, "") + ".jpg";
+        const compressedFile = new File([blob], safeName, {
+          type: "image/jpeg",
+          lastModified: Date.now(),
+        });
+        URL.revokeObjectURL(sourceUrl);
+        setSlipFile(compressedFile);
+        setSlipPreviewUrl(URL.createObjectURL(blob));
+      } else {
         setSlipFile(file);
-        setSlipPreviewUrl(URL.createObjectURL(file));
-        setIsCompressing(false);
-      };
-      reader.readAsDataURL(file);
+        setSlipPreviewUrl(sourceUrl);
+      }
     } catch {
       setSlipFile(file);
-      setSlipPreviewUrl(URL.createObjectURL(file));
+      setSlipPreviewUrl(sourceUrl);
+    } finally {
       setIsCompressing(false);
     }
   }
@@ -133,14 +117,27 @@ export default function BookingConfirmPage({ params }: { params: Promise<{ code:
 
     try {
       const res = await fetch("/api/payments/verify-slip", { method: "POST", body: formData });
-      const data = await res.json();
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        data = {
+          success: false,
+          verified: false,
+          error: `เซิร์ฟเวอร์ตอบกลับไม่สำเร็จ (HTTP ${res.status}) กรุณาลองใหม่หรือส่งสลิปผ่าน LINE`,
+        };
+      }
       setUploadResult(data);
       if (data.verified) {
         // Refresh booking data
         setTimeout(fetchBooking, 1000);
       }
     } catch {
-      setUploadResult({ success: false, message: "เกิดข้อผิดพลาด" });
+      setUploadResult({
+        success: false,
+        verified: false,
+        message: "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ กรุณาลองใหม่หรือส่งสลิปผ่าน LINE ด้านล่างค่ะ",
+      });
     }
     setUploading(false);
   }

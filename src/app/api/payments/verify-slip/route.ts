@@ -5,38 +5,50 @@ import { hasSameOrigin, takeRateLimit } from "@/lib/server/request-security";
 import { verifyAndRecordBookingSlip } from "@/lib/server/slip-verification";
 import { createSupabaseAdminClient } from "@/lib/server/supabase-admin";
 
-const MAX_SLIP_BYTES = 8 * 1024 * 1024;
-const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_SLIP_BYTES = 10 * 1024 * 1024;
 type AllowedMimeType = ImageMimeType;
 
 const bookingCodeSchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^BKG-[A-HJ-NP-Z2-9]{4}$/);
+  .regex(/^BKG-[A-Z0-9]{4,8}$/);
 
 function errorResponse(message: string, status: number) {
   return NextResponse.json({ success: false, verified: false, error: message }, { status });
 }
 
-function hasExpectedImageSignature(buffer: Buffer, mimeType: AllowedMimeType): boolean {
-  if (mimeType === "image/jpeg") {
-    return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+function detectImageMimeType(buffer: Buffer): AllowedMimeType | null {
+  if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "image/jpeg";
   }
 
-  if (mimeType === "image/png") {
-    return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) {
+    return "image/png";
   }
 
-  return buffer.length >= 12
+  if (
+    buffer.length >= 12
     && buffer.subarray(0, 4).toString("ascii") === "RIFF"
-    && buffer.subarray(8, 12).toString("ascii") === "WEBP";
+    && buffer.subarray(8, 12).toString("ascii") === "WEBP"
+  ) {
+    return "image/webp";
+  }
+
+  return null;
 }
 
 /** POST: verify a customer's deposit slip for an existing booking. */
 export async function POST(req: NextRequest) {
   try {
     if (!hasSameOrigin(req)) {
+      console.warn("[PAYMENT_VERIFY_403_ORIGIN]", {
+        origin: req.headers.get("origin"),
+        referer: req.headers.get("referer"),
+        secFetchSite: req.headers.get("sec-fetch-site"),
+        host: req.headers.get("host"),
+        forwardedHost: req.headers.get("x-forwarded-host"),
+      });
       return errorResponse("คำขอมาจากเว็บไซต์ที่ไม่ได้รับอนุญาต", 403);
     }
 
@@ -63,8 +75,8 @@ export async function POST(req: NextRequest) {
       return errorResponse("กรุณาแนบสลิปและตรวจสอบรหัสการจอง", 400);
     }
 
-    if (!allowedMimeTypes.has(slip.type) || slip.size === 0 || slip.size > MAX_SLIP_BYTES) {
-      return errorResponse("รองรับเฉพาะไฟล์ JPG, PNG หรือ WebP ขนาดไม่เกิน 8 MB", 400);
+    if (slip.size === 0 || slip.size > MAX_SLIP_BYTES) {
+      return errorResponse("ไฟล์สลิปต้องมีขนาดไม่เกิน 10 MB", 400);
     }
 
     const bookingCode = parsedBookingCode.data;
@@ -82,10 +94,15 @@ export async function POST(req: NextRequest) {
       return errorResponse("การจองนี้ชำระมัดจำแล้ว", 409);
     }
 
-    const mimeType = slip.type as AllowedMimeType;
     const imageBuffer = Buffer.from(await slip.arrayBuffer());
-    if (!hasExpectedImageSignature(imageBuffer, mimeType)) {
-      return errorResponse("ไฟล์ที่แนบไม่ใช่รูปภาพสลิปที่รองรับ", 400);
+    const mimeType = detectImageMimeType(imageBuffer);
+    if (!mimeType) {
+      console.warn("[PAYMENT_VERIFY_400_UNSUPPORTED_IMAGE]", {
+        bookingCode,
+        declaredType: slip.type,
+        size: slip.size,
+      });
+      return errorResponse("รองรับเฉพาะไฟล์รูปภาพ JPG, PNG หรือ WebP (หากใช้ iPhone กรุณาแคปหน้าจอสลิปแล้วอัปโหลดอีกครั้ง)", 400);
     }
 
     const result = await verifyAndRecordBookingSlip({

@@ -172,12 +172,17 @@ export async function verifyAndRecordBookingSlip(params: {
       };
     }
 
-    console.warn("[SLIPOK_VERIFICATION_REJECTED]", result.message);
+    const rawReason = result.message?.trim() || "ไม่ระบุสาเหตุ";
+    const safeReason = rawReason
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+    console.warn("[SLIPOK_VERIFICATION_REJECTED]", rawReason);
     await notifyOwnerWithSlip(
       imageBuffer,
       mimeType,
       bookingCode,
-      "⚠️ SlipOK ตรวจไม่ผ่าน — กรุณาตรวจสลิปด้วยตนเอง",
+      `⚠️ SlipOK ตรวจไม่ผ่าน — กรุณาตรวจสลิปด้วยตนเอง\n📌 สาเหตุ: ${safeReason}`,
       source,
     );
     await writeAuditLog({
@@ -185,7 +190,7 @@ export async function verifyAndRecordBookingSlip(params: {
       actorType: "customer",
       entityType: "booking",
       entityId: bookingId,
-      metadata: { bookingCode, reason: "provider_rejected", source },
+      metadata: { bookingCode, reason: rawReason, source },
       request,
     });
     return {
