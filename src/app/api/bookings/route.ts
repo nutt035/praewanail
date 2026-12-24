@@ -5,6 +5,7 @@ import { getDepositAmount, Promotion, Service } from "@/lib/types";
 import { resolveTelegramConfig } from "@/lib/server/telegram-config";
 import { sendTelegramMessage } from "@/lib/telegram";
 import { getSharedShopSettings } from "@/lib/server/shop-context";
+import { createSupabaseAdminClient } from "@/lib/server/supabase-admin";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -23,33 +24,63 @@ export async function POST(req: NextRequest) {
       date,
       startTime,
       notes,
-      promotionId
+      promotionId,
+      lineUserId,
+      lineDisplayName,
+      linePictureUrl,
     } = body;
 
     if (!customerName || !phone || !date || !startTime) {
       return NextResponse.json({ error: "ข้อมูลไม่ครบ" }, { status: 400 });
     }
 
-    // 1. หาหรือสร้าง customer
+    const cleanLineId = typeof lineUserId === "string" && lineUserId.trim() ? lineUserId.trim() : null;
+    const dbAdmin = createSupabaseAdminClient();
+
+    // 1. หาหรือสร้าง customer (ค้นหาจากเบอร์โทร หรือ line_id)
     let customerId: string;
-    const { data: existing } = await supabase
+    const { data: existingByPhone } = await dbAdmin
       .from("customers")
-      .select("id")
+      .select("id, line_id")
       .eq("phone", phone)
       .limit(1);
 
+    const existing = (existingByPhone && existingByPhone.length > 0)
+      ? existingByPhone
+      : cleanLineId
+        ? (await dbAdmin.from("customers").select("id, line_id").eq("line_id", cleanLineId).limit(1)).data
+        : null;
+
     if (existing && existing.length > 0) {
       customerId = existing[0].id;
+      if (cleanLineId && existing[0].line_id !== cleanLineId) {
+        await dbAdmin.from("customers").update({ line_id: cleanLineId }).eq("id", customerId);
+      }
     } else {
-      const { data: newCust, error: custErr } = await supabase
+      const { data: newCust, error: custErr } = await dbAdmin
         .from("customers")
-        .insert([{ name: customerName, phone, email: email || null }])
+        .insert([{
+          name: customerName,
+          phone,
+          email: email || null,
+          line_id: cleanLineId,
+        }])
         .select()
         .single();
       if (custErr || !newCust) {
         return NextResponse.json({ error: "ไม่สามารถสร้างข้อมูลลูกค้าได้" }, { status: 500 });
       }
       customerId = newCust.id;
+    }
+
+    if (cleanLineId) {
+      await dbAdmin.from("line_accounts").upsert({
+        line_user_id: cleanLineId,
+        customer_id: customerId,
+        display_name: typeof lineDisplayName === "string" && lineDisplayName.trim() ? lineDisplayName.trim() : customerName,
+        picture_url: typeof linePictureUrl === "string" && linePictureUrl.trim() ? linePictureUrl.trim() : null,
+        linked_at: new Date().toISOString(),
+      }, { onConflict: "line_user_id" });
     }
 
     // 2. ดึงข้อมูลบริการที่เลือก
@@ -141,7 +172,7 @@ export async function POST(req: NextRequest) {
         discount_type: "amount",
         is_practice_model: false,
         material_cost: 0,
-        has_line_linked: false,
+        has_line_linked: Boolean(cleanLineId),
       }])
       .select()
       .single();

@@ -4,8 +4,8 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase-browser";
 import { sendAdminTelegramNotification } from "@/lib/notify-client";
-import { Booking, ShopSettings, Promotion, settingsToMap, DEFAULT_SETTINGS } from "@/lib/types";
-import { ChevronLeft, ChevronRight, X, Clock, User, Scissors, CheckCircle2, XCircle, Receipt, Printer, CreditCard, Banknote, Bell, Gift, Tag, Loader2, Link as LinkIcon, ImageIcon } from "lucide-react";
+import { Booking, ShopSettings, Promotion, settingsToMap, DEFAULT_SETTINGS, getOpenClose, isClosedDay } from "@/lib/types";
+import { ChevronLeft, ChevronRight, X, Clock, User, Scissors, CheckCircle2, XCircle, Receipt, Printer, CreditCard, Banknote, Bell, Gift, Tag, Loader2, Link as LinkIcon, ImageIcon, Settings2 } from "lucide-react";
 import toast from "react-hot-toast";
 
 const STATUS_LABELS = {
@@ -73,6 +73,104 @@ export default function CalendarPage() {
   const [receiptPaymentMethod, setReceiptPaymentMethod] = useState("cash");
   const [shopSettings, setShopSettings] = useState<Record<string, string>>(DEFAULT_SETTINGS);
   const receiptRef = useRef<HTMLDivElement>(null);
+
+  // Shop opening hours controls
+  const [showHoursModal, setShowHoursModal] = useState(false);
+  const [weeklyDraft, setWeeklyDraft] = useState<Record<string, { open: string; close: string; closed: boolean }>>({});
+  const [savingHours, setSavingHours] = useState(false);
+  const [editingDateHours, setEditingDateHours] = useState(false);
+  const [dateOpenInput, setDateOpenInput] = useState("09:00");
+  const [dateCloseInput, setDateCloseInput] = useState("20:00");
+
+  function openWeeklyHoursModal() {
+    let parsedDaily: Record<string, { open?: string; close?: string }> = {};
+    try {
+      parsedDaily = JSON.parse(shopSettings.daily_hours || "{}");
+    } catch { /* ignore */ }
+    const closedSet = new Set((shopSettings.closed_weekdays || "").split(",").filter(Boolean));
+    const draft: Record<string, { open: string; close: string; closed: boolean }> = {};
+
+    for (let dow = 0; dow <= 6; dow++) {
+      const isWeekend = dow === 0 || dow === 6;
+      const fallbackOpen = isWeekend
+        ? (shopSettings.weekend_open_time || shopSettings.open_time || "10:00")
+        : (shopSettings.weekday_open_time || shopSettings.open_time || "09:00");
+      const fallbackClose = isWeekend
+        ? (shopSettings.weekend_close_time || shopSettings.close_time || "18:00")
+        : (shopSettings.weekday_close_time || shopSettings.close_time || "20:00");
+
+      draft[String(dow)] = {
+        open: parsedDaily[String(dow)]?.open || fallbackOpen,
+        close: parsedDaily[String(dow)]?.close || fallbackClose,
+        closed: closedSet.has(String(dow)),
+      };
+    }
+    setWeeklyDraft(draft);
+    setShowHoursModal(true);
+  }
+
+  async function saveWeeklyHours() {
+    setSavingHours(true);
+    const dailyObj: Record<string, { open: string; close: string }> = {};
+    const closedArr: string[] = [];
+
+    for (let dow = 0; dow <= 6; dow++) {
+      const item = weeklyDraft[String(dow)];
+      if (!item) continue;
+      dailyObj[String(dow)] = { open: item.open, close: item.close };
+      if (item.closed) closedArr.push(String(dow));
+    }
+
+    const dailyStr = JSON.stringify(dailyObj);
+    const closedStr = closedArr.join(",");
+
+    const { error } = await supabase.from("shop_settings").upsert([
+      { key: "daily_hours", value: dailyStr },
+      { key: "closed_weekdays", value: closedStr },
+    ], { onConflict: "key" });
+
+    setSavingHours(false);
+    if (error) {
+      toast.error("ไม่สามารถบันทึกเวลาเปิด-ปิดได้");
+    } else {
+      setShopSettings((prev) => ({ ...prev, daily_hours: dailyStr, closed_weekdays: closedStr }));
+      setShowHoursModal(false);
+      toast.success("บันทึกเวลาเปิด-ปิดร้านเรียบร้อย ✓");
+    }
+  }
+
+  async function saveSelectedDateHours(clear = false) {
+    if (!selectedDate) return;
+    setSavingHours(true);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const dateStr = `${selectedDate.getFullYear()}-${pad(selectedDate.getMonth() + 1)}-${pad(selectedDate.getDate())}`;
+
+    let dateHoursMap: Record<string, { open: string; close: string }> = {};
+    try {
+      dateHoursMap = JSON.parse(shopSettings.date_hours || "{}");
+    } catch { /* ignore */ }
+
+    if (clear) {
+      delete dateHoursMap[dateStr];
+    } else {
+      dateHoursMap[dateStr] = { open: dateOpenInput, close: dateCloseInput };
+    }
+
+    const nextStr = JSON.stringify(dateHoursMap);
+    const { error } = await supabase.from("shop_settings").upsert(
+      { key: "date_hours", value: nextStr },
+      { onConflict: "key" },
+    );
+    setSavingHours(false);
+
+    if (error) {
+      toast.error("ไม่สามารถบันทึกเวลาเฉพาะวันนี้ได้");
+    } else {
+      setShopSettings((prev) => ({ ...prev, date_hours: nextStr }));
+      setEditingDateHours(false);
+      toast.success(clear ? "คืนค่าเวลาปกติของวันแล้ว ✓" : "บันทึกเวลาเฉพาะวันนี้แล้ว ✓");
+    }
+  }
 
   async function toggleBlockDate() {
     if (!selectedDate) return;
@@ -539,9 +637,19 @@ export default function CalendarPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h2 className="page-title">ตารางคิว 📅</h2>
-        <p className="page-subtitle">ดูคิวทั้งหมดในแต่ละเดือน คลิกวันเพื่อดูรายละเอียด</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="page-title">ตารางคิว 📅</h2>
+          <p className="page-subtitle">ดูคิวทั้งหมดในแต่ละเดือน คลิกวันเพื่อดูรายละเอียดและตั้งเวลาเปิดร้าน</p>
+        </div>
+        <button
+          type="button"
+          onClick={openWeeklyHoursModal}
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-pink-200 text-rose-600 text-xs font-semibold hover:bg-pink-50 transition-colors shadow-2xs self-start sm:self-auto"
+        >
+          <Settings2 size={15} />
+          ตั้งเวลาเปิด-ปิดร้าน (รายวัน)
+        </button>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -608,19 +716,81 @@ export default function CalendarPage() {
               <p className="text-xs text-slate-400">{dayBookings.length} คิว</p>
             </div>
             {selectedDate && (
-              <button 
-                onClick={toggleBlockDate}
-                className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border transition-all ${
-                  (shopSettings.closed_dates || "").split(",").filter(Boolean).includes(`${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`)
-                  ? "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
-                  : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
-                }`}
-              >
-                {(shopSettings.closed_dates || "").split(",").filter(Boolean).includes(`${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, "0")}-${String(selectedDate.getDate()).padStart(2, "0")}`)
-                  ? "✕ ปิดรับคิวอยู่" : "🚫 หยุดรับคิววันนี้"}
-              </button>
+              <div className="flex flex-col items-end gap-1.5">
+                <button 
+                  onClick={toggleBlockDate}
+                  className={`text-[10px] font-bold px-3 py-1.5 rounded-lg border transition-all ${
+                    isClosedDay(selectedDate, shopSettings)
+                    ? "bg-red-50 text-red-600 border-red-200 hover:bg-red-100"
+                    : "bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {isClosedDay(selectedDate, shopSettings)
+                    ? "✕ ปิดรับคิวอยู่" : "🚫 หยุดรับคิววันนี้"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const current = getOpenClose(selectedDate, shopSettings);
+                    setDateOpenInput(current.openTime);
+                    setDateCloseInput(current.closeTime);
+                    setEditingDateHours((v) => !v);
+                  }}
+                  className="text-[10px] font-medium text-rose-500 hover:underline flex items-center gap-1"
+                >
+                  <Clock size={11} />
+                  {(() => {
+                    const h = getOpenClose(selectedDate, shopSettings);
+                    return `เปิด ${h.openTime} - ${h.closeTime} (แก้เวลาวันนี้)`;
+                  })()}
+                </button>
+              </div>
             )}
           </div>
+
+          {selectedDate && editingDateHours && (
+            <div className="mb-4 p-3 rounded-xl bg-pink-50/70 border border-pink-200 space-y-2.5">
+              <p className="text-xs font-semibold text-brand-dark">ตั้งเวลาเปิด-ปิดเฉพาะวันนี้</p>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-1">เวลาเปิด</label>
+                  <input
+                    type="time"
+                    value={dateOpenInput}
+                    onChange={(e) => setDateOpenInput(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-pink-200 bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-slate-500 mb-1">เวลาปิด</label>
+                  <input
+                    type="time"
+                    value={dateCloseInput}
+                    onChange={(e) => setDateCloseInput(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-pink-200 bg-white"
+                  />
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingHours}
+                  onClick={() => saveSelectedDateHours(false)}
+                  className="flex-1 py-1.5 rounded-lg bg-rose-500 text-white text-xs font-semibold hover:bg-rose-600 disabled:opacity-50"
+                >
+                  บันทึกเวลานี้
+                </button>
+                <button
+                  type="button"
+                  disabled={savingHours}
+                  onClick={() => saveSelectedDateHours(true)}
+                  className="px-2.5 py-1.5 rounded-lg border border-pink-200 bg-white text-[11px] text-slate-500 hover:bg-slate-50"
+                >
+                  ใช้เวลาปกติ
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2 overflow-y-auto max-h-96">
             {loading ? (
@@ -1073,6 +1243,95 @@ export default function CalendarPage() {
 
             <div className="px-6 pb-5 flex justify-center">
               <button onClick={printReceipt} className="btn-primary w-full justify-center"><Printer size={16} /> พิมพ์ใบเสร็จ</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: ตั้งเวลาเปิด-ปิดร้านรายวัน */}
+      {showHoursModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowHoursModal(false)}>
+          <div className="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 animate-scale-in max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-pink-100 pb-3">
+              <div>
+                <h3 className="font-bold text-brand-dark text-sm">ตั้งเวลาเปิด-ปิดร้าน (รายวัน)</h3>
+                <p className="text-[11px] text-slate-400">กำหนดวันหยุดประจำและเวลาเปิด-ปิดของแต่ละวัน</p>
+              </div>
+              <button onClick={() => setShowHoursModal(false)} className="p-1 text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+
+            <div className="space-y-2.5">
+              {["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"].map((dayName, dow) => {
+                const key = String(dow);
+                const row = weeklyDraft[key] || { open: "09:00", close: "20:00", closed: false };
+                return (
+                  <div key={key} className={`p-3 rounded-xl border transition-colors ${row.closed ? "bg-slate-50 border-slate-200 opacity-75" : "bg-pink-50/40 border-pink-100"}`}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs font-semibold text-brand-dark">วัน{dayName}</span>
+                      <button
+                        type="button"
+                        onClick={() => setWeeklyDraft((prev) => ({
+                          ...prev,
+                          [key]: { ...row, closed: !row.closed },
+                        }))}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors ${
+                          row.closed
+                            ? "bg-red-100 text-red-600"
+                            : "bg-emerald-100 text-emerald-700"
+                        }`}
+                      >
+                        {row.closed ? "ปิดหยุด" : "เปิดรับคิว"}
+                      </button>
+                    </div>
+                    {!row.closed && (
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-0.5">เปิด</label>
+                          <input
+                            type="time"
+                            value={row.open}
+                            onChange={(e) => setWeeklyDraft((prev) => ({
+                              ...prev,
+                              [key]: { ...row, open: e.target.value },
+                            }))}
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-pink-200 bg-white"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[10px] text-slate-400 mb-0.5">ปิด</label>
+                          <input
+                            type="time"
+                            value={row.close}
+                            onChange={(e) => setWeeklyDraft((prev) => ({
+                              ...prev,
+                              [key]: { ...row, close: e.target.value },
+                            }))}
+                            className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-pink-200 bg-white"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowHoursModal(false)}
+                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="button"
+                disabled={savingHours}
+                onClick={saveWeeklyHours}
+                className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold disabled:opacity-50"
+              >
+                {savingHours ? "กำลังบันทึก..." : "บันทึกเวลาเปิดร้าน"}
+              </button>
             </div>
           </div>
         </div>

@@ -187,6 +187,7 @@ export const PUBLIC_SHOP_SETTING_KEYS = [
   "open_time", "close_time",
   "weekday_open_time", "weekday_close_time",
   "weekend_open_time", "weekend_close_time",
+  "daily_hours", "date_hours",
   "closed_weekdays", "closed_dates",
   "weekday_max_bookings", "weekend_max_bookings", "max_bookings_per_day",
   "deposit_amount", "booking_policy", "cancellation_policy", "walk_in_policy", "repair_policy",
@@ -207,6 +208,9 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   // เวลา ส-อา
   weekend_open_time: "10:00",
   weekend_close_time: "18:00",
+  // ตั้งเวลาเปิด-ปิดรายวัน (0=อา..6=ส) และรายวันที่เฉพาะเจาะจง
+  daily_hours: "{}",
+  date_hours: "{}",
   // วันหยุดประจำสัปดาห์ (comma-separated: 0=อา, 1=จ, ..., 6=ส)
   closed_weekdays: "",
   // วันหยุดพิเศษ (comma-separated: YYYY-MM-DD)
@@ -241,9 +245,28 @@ export function getDepositAmount(settings: Record<string, string>): number {
   return Number.isFinite(amount) && amount >= 0 ? Math.round(amount) : 50;
 }
 
-/** ช่วยหาเวลาเปิด-ปิดตามวันของสัปดาห์ */
+/** ช่วยหาเวลาเปิด-ปิดตามวันที่เฉพาะเจาะจง -> รายวันของสัปดาห์ -> ค่าเริ่มต้น */
 export function getOpenClose(date: Date, settings: Record<string, string>) {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const dateStr = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+  try {
+    const dateHours = JSON.parse(settings.date_hours || "{}") as Record<string, { open?: string; close?: string }>;
+    const specific = dateHours?.[dateStr];
+    if (specific?.open && specific?.close) {
+      return { openTime: specific.open, closeTime: specific.close };
+    }
+  } catch { /* ignore invalid JSON */ }
+
   const dow = date.getDay(); // 0=Sun, 6=Sat
+  try {
+    const dailyHours = JSON.parse(settings.daily_hours || "{}") as Record<string, { open?: string; close?: string }>;
+    const byDay = dailyHours?.[String(dow)];
+    if (byDay?.open && byDay?.close) {
+      return { openTime: byDay.open, closeTime: byDay.close };
+    }
+  } catch { /* ignore invalid JSON */ }
+
   const isWeekend = dow === 0 || dow === 6;
   return {
     openTime: isWeekend

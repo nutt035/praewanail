@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import liff from "@line/liff";
 import { supabase } from "@/lib/supabase-browser";
 import { ShopSettings, Promotion, settingsToMap, DEFAULT_SETTINGS, getDepositAmount, getOpenClose, isClosedDay, PUBLIC_SHOP_SETTING_KEYS } from "@/lib/types";
 import {
@@ -36,7 +37,69 @@ export default function BookingPage() {
   const [calYear, setCalYear] = useState(new Date().getFullYear());
   const [dayBookingCounts, setDayBookingCounts] = useState<Record<number, number>>({});
   const [blockedSlotsMap, setBlockedSlotsMap] = useState<Record<string, Set<string>>>({});
+  const [lineUserId, setLineUserId] = useState<string | null>(null);
+  const [lineDisplayName, setLineDisplayName] = useState<string>("");
+  const [linePictureUrl, setLinePictureUrl] = useState<string | null>(null);
+  const [lineLoading, setLineLoading] = useState(false);
+  const [skipLineLogin, setSkipLineLogin] = useState(false);
+  const liffInitialized = useRef(false);
   const depositAmount = getDepositAmount(settings);
+
+  async function syncLiffProfile() {
+    let profile: { userId?: string; sub?: string; displayName?: string; name?: string; pictureUrl?: string; picture?: string } | null = null;
+    try {
+      profile = await liff.getProfile();
+    } catch {
+      profile = liff.getDecodedIDToken();
+    }
+    const uid = profile?.userId || profile?.sub;
+    if (!uid) return;
+    const dName = profile?.displayName || profile?.name || "";
+    const pic = profile?.pictureUrl || profile?.picture || null;
+    setLineUserId(uid);
+    setLineDisplayName(dName);
+    setLinePictureUrl(pic);
+
+    const { data: existingCust } = await supabase
+      .from("customers")
+      .select("name, phone")
+      .eq("line_id", uid)
+      .limit(1)
+      .maybeSingle();
+
+    if (existingCust) {
+      if (existingCust.name) setName((prev) => prev || existingCust.name);
+      if (existingCust.phone) setPhone((prev) => prev || existingCust.phone);
+    } else if (dName) {
+      setName((prev) => prev || dName);
+    }
+  }
+
+  async function handleLineLogin() {
+    const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID;
+    if (!liffId) {
+      toast.error("ระบบ LINE Login ยังไม่พร้อมใช้งาน");
+      return;
+    }
+    try {
+      setLineLoading(true);
+      if (!liffInitialized.current) {
+        liffInitialized.current = true;
+        await liff.init({ liffId });
+      }
+      if (!liff.isLoggedIn()) {
+        liff.login({ redirectUri: window.location.href });
+        return;
+      }
+      await syncLiffProfile();
+    } catch (err) {
+      console.error("LIFF login failed:", err);
+      liffInitialized.current = false;
+      toast.error("ไม่สามารถเชื่อมต่อ LINE ได้ กรุณาลองใหม่หรือกรอกข้อมูลเอง");
+    } finally {
+      setLineLoading(false);
+    }
+  }
 
   useEffect(() => {
     (async () => {
@@ -78,6 +141,21 @@ export default function BookingPage() {
       }
 
       setLoading(false);
+
+      const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID;
+      if (liffId && !liffInitialized.current) {
+        liffInitialized.current = true;
+        liff.init({ liffId })
+          .then(() => {
+            if (liff.isLoggedIn()) {
+              syncLiffProfile();
+            }
+          })
+          .catch((err) => {
+            console.error("LIFF init error:", err);
+            liffInitialized.current = false;
+          });
+      }
     })();
   }, []);
 
@@ -203,6 +281,9 @@ export default function BookingPage() {
           services: [], // ไม่มีให้เลือกล่วงหน้าแล้ว
           date, startTime: time, notes,
           promotionId: promotionId,
+          lineUserId,
+          lineDisplayName,
+          linePictureUrl,
         }),
       });
       const data = await res.json();
@@ -242,7 +323,54 @@ export default function BookingPage() {
       </header>
 
       <main className="max-w-md mx-auto px-5 py-6 pb-32">
-        {/* Progress */}
+        {/* LINE Login Pre-Booking Gate / Badge */}
+        {process.env.NEXT_PUBLIC_LINE_LIFF_ID && !lineUserId && !skipLineLogin ? (
+          <div className="bg-white rounded-2xl border border-[#FAD4DF] p-6 shadow-2xs text-center space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-[#06C755]/10 text-[#06C755] flex items-center justify-center mx-auto">
+              <svg viewBox="0 0 24 24" className="w-7 h-7 fill-current">
+                <path d="M22.28 11.23c0-4.88-4.9-8.86-10.9-8.86C5.37 2.37.47 6.35.47 11.23c0 4.38 3.93 8.09 9.17 8.76.36.08.85.24.97.55.11.28.07.7.03 1.09l-.15 1c-.04.28-.21 1.09.96.6 1.17-.49 6.29-3.7 8.65-6.39 1.4-1.63 2.18-3.47 2.18-5.61z" />
+              </svg>
+            </div>
+            <div className="space-y-1.5">
+              <h1 className="text-base font-semibold text-[#2C1E23]">เข้าสู่ระบบ LINE ก่อนจองคิว</h1>
+              <p className="text-xs text-[#825B66] leading-relaxed">
+                เชื่อมต่อครั้งเดียว ไม่ต้องพิมพ์ส่งรหัสจองในแชท<br />
+                ส่งสลิปและรับแจ้งเตือนก่อนถึงคิวทาง LINE ได้อัตโนมัติเลยค่ะ
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleLineLogin}
+              disabled={lineLoading}
+              className="w-full py-3.5 px-4 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-all disabled:opacity-50"
+            >
+              {lineLoading ? (
+                <><Loader2 size={16} className="animate-spin" /> กำลังเชื่อมต่อ LINE...</>
+              ) : (
+                <>เข้าสู่ระบบด้วย LINE เพื่อจองคิว</>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setSkipLineLogin(true)}
+              className="text-[11px] text-[#825B66] hover:text-[#D4496B] underline transition-colors"
+            >
+              จองโดยไม่ใช้ LINE (กรอกข้อมูลเอง)
+            </button>
+          </div>
+        ) : (
+          <>
+            {lineUserId && (
+              <div className="mb-4 px-3.5 py-2.5 rounded-xl bg-[#06C755]/8 border border-[#06C755]/25 flex items-center justify-between text-xs">
+                <div className="flex items-center gap-2 text-[#059640] font-medium">
+                  <Check size={14} />
+                  <span>เชื่อมต่อ LINE แล้ว: คุณ{lineDisplayName || "ลูกค้า"}</span>
+                </div>
+                <span className="text-[10px] text-[#059640]/80">รับแจ้งเตือนอัตโนมัติ</span>
+              </div>
+            )}
+
+            {/* Progress */}
         <div className="flex items-center gap-1.5 mb-5">
           {STEPS.map((s, i) => (
             <div key={i} className="flex items-center gap-1.5 flex-1">
@@ -475,9 +603,12 @@ export default function BookingPage() {
             </div>
           </div>
         )}
+          </>
+        )}
       </main>
 
       {/* Bottom Bar */}
+      {!(process.env.NEXT_PUBLIC_LINE_LIFF_ID && !lineUserId && !skipLineLogin) && (
       <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-[#FAD4DF] p-4 z-20">
         <div className="max-w-md mx-auto flex items-center gap-3">
           {step > 0 && (
@@ -501,6 +632,7 @@ export default function BookingPage() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }
