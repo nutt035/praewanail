@@ -334,9 +334,22 @@ export default function BookingPage() {
             <div className="space-y-1.5">
               <h1 className="text-base font-semibold text-[#2C1E23]">เข้าสู่ระบบ LINE ก่อนจองคิว</h1>
               <p className="text-xs text-[#825B66] leading-relaxed">
-                เชื่อมต่อครั้งเดียว ไม่ต้องพิมพ์ส่งรหัสจองในแชท<br />
-                ส่งสลิปและรับแจ้งเตือนก่อนถึงคิวทาง LINE ได้อัตโนมัติเลยค่ะ
+                เชื่อมต่อครั้งเดียว สะดวกและคุ้มค่ากว่าเดิม:
               </p>
+            </div>
+            <div className="bg-[#FFF8FA] border border-[#FAD4DF] rounded-xl p-3.5 text-left space-y-2 text-xs text-[#684550]">
+              <div className="flex items-start gap-2">
+                <Sparkles size={14} className="text-[#E86A82] shrink-0 mt-0.5" />
+                <span><strong className="text-[#2C1E23]">สะสมแต้มสมาชิกอัตโนมัติ</strong> ทุกครั้งที่ใช้บริการ ไว้แลกส่วนลดและของรางวัล</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Check size={14} className="text-[#059640] shrink-0 mt-0.5" />
+                <span>รับแจ้งเตือนก่อนถึงคิวทาง LINE อัตโนมัติ ไม่พลาดนัด</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Check size={14} className="text-[#059640] shrink-0 mt-0.5" />
+                <span>ไม่ต้องพิมพ์ส่งรหัสจองในแชท ส่งสลิปหรือเรฟลายเล็บได้เลย</span>
+              </div>
             </div>
             <button
               type="button"
@@ -366,7 +379,7 @@ export default function BookingPage() {
                   <Check size={14} />
                   <span>เชื่อมต่อ LINE แล้ว: คุณ{lineDisplayName || "ลูกค้า"}</span>
                 </div>
-                <span className="text-[10px] text-[#059640]/80">รับแจ้งเตือนอัตโนมัติ</span>
+                <span className="text-[10px] text-[#059640]/80">สะสมแต้ม & แจ้งเตือนอัตโนมัติ</span>
               </div>
             )}
 
