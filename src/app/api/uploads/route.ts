@@ -3,6 +3,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import crypto from "crypto";
 import { getOwnerUser } from "@/lib/server/owner-auth";
+import { isR2Configured, r2PublicUrl, r2PutObject } from "@/lib/server/r2-storage";
 import { hasSameOrigin, takeRateLimit } from "@/lib/server/request-security";
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -49,6 +50,13 @@ export async function POST(req: NextRequest) {
     
     // Generate unique filename
     const filename = `${crypto.randomBytes(16).toString("hex")}${extension}`;
+    const storagePath = `gallery/${filename}`;
+
+    if (isR2Configured()) {
+      await r2PutObject(storagePath, buffer, file.type);
+      return NextResponse.json({ url: r2PublicUrl(storagePath), success: true });
+    }
+
     const folderPath = path.join(UPLOAD_DIR, "gallery");
     await fs.mkdir(folderPath, { recursive: true });
 

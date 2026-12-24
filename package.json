@@ -11,6 +11,7 @@
     "health:production": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/production-health-check.ps1"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1197.0",
     "@google/genai": "^1.50.1",
     "@line/liff": "^2.29.0",
     "@supabase/ssr": "^0.10.2",

@@ -5,6 +5,7 @@ import path from "node:path";
 import { writeAuditLog } from "./audit-log";
 import { privateUploadsRoot, type ImageMimeType } from "./private-uploads";
 import { detectSlipQrCode, hashQrText } from "./qr-detector";
+import { isR2Configured, r2HeadObject, r2PutObject } from "./r2-storage";
 import { storeBookingSlip } from "./slip-storage";
 import { resolveSlipOkConfig } from "./slipok-config";
 import { createSupabaseAdminClient } from "./supabase-admin";
@@ -47,12 +48,19 @@ async function loadQrHashSet(): Promise<Set<string>> {
 }
 
 async function hasVerifiedQrHash(qrHash: string): Promise<boolean> {
+  if (isR2Configured()) {
+    return r2HeadObject(`private/qr-hashes/${qrHash}`, { isPrivate: true });
+  }
   const hashes = await loadQrHashSet();
   return hashes.has(qrHash);
 }
 
 async function recordVerifiedQrHash(qrHash: string): Promise<void> {
   try {
+    if (isR2Configured()) {
+      await r2PutObject(`private/qr-hashes/${qrHash}`, "1", "text/plain", { isPrivate: true });
+      return;
+    }
     await fs.mkdir(privateUploadsRoot(), { recursive: true, mode: 0o700 });
     const hashes = await loadQrHashSet();
     hashes.add(qrHash);
