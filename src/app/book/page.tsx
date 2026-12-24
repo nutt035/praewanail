@@ -88,7 +88,8 @@ export default function BookingPage() {
         await liff.init({ liffId });
       }
       if (!liff.isLoggedIn()) {
-        liff.login({ redirectUri: window.location.href });
+        sessionStorage.setItem("liff_return_to", window.location.pathname + window.location.search);
+        liff.login();
         return;
       }
       await syncLiffProfile();

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase-browser";
 import { ShopSettings, Promotion, settingsToMap, DEFAULT_SETTINGS, PUBLIC_SHOP_SETTING_KEYS, Review, Service } from "@/lib/types";
 import Link from "next/link";
 import CustomerCalendar from "@/components/CustomerCalendar";
+import LiffRedirectHandler from "@/components/LiffRedirectHandler";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -77,6 +78,7 @@ export default async function Home() {
 
   return (
     <div className="min-h-screen bg-[#FFF8FA] text-[#2C1E23] pb-24 font-sans selection:bg-[#FCE4EC]">
+      <LiffRedirectHandler />
 
       {/* Header — Editorial Clean & Authentic Salon Brand */}
       <header className="bg-white border-b border-[#FAD4DF] pt-8 pb-7 px-5 sticky top-0 z-30">

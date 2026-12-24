@@ -98,6 +98,7 @@ function MemberContent() {
 
       // ถ้ายังไม่ได้ login ให้ redirect ไปหน้า LINE Login
       if (!liff.isLoggedIn()) {
+        sessionStorage.setItem("liff_return_to", window.location.pathname + window.location.search);
         liff.login();
         return; // จะ redirect ออกไป แล้วกลับมาใหม่
       }
