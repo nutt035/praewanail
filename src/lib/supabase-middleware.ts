@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextRequest, NextResponse } from "next/server";
+import { isAllowedOwnerEmail } from "@/lib/owner-email";
 
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 
@@ -34,10 +35,7 @@ export async function refreshOwnerSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
-  const isOwner = Boolean(
-    ownerEmail && user?.email && user.email.toLowerCase() === ownerEmail,
-  );
+  const isOwner = isAllowedOwnerEmail(user?.email);
 
   return { response, isOwner };
 }

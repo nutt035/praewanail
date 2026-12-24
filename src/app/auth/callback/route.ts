@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAllowedOwnerEmail } from "@/lib/owner-email";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 
 function publicUrl(path: string) {
@@ -18,10 +19,8 @@ export async function GET(request: NextRequest) {
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
-  const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
-  const signedInEmail = data.user?.email?.toLowerCase();
 
-  if (error || !ownerEmail || signedInEmail !== ownerEmail) {
+  if (error || !isAllowedOwnerEmail(data.user?.email)) {
     await supabase.auth.signOut();
     return NextResponse.redirect(publicUrl("/login?error=unauthorized"));
   }

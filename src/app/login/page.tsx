@@ -1,27 +1,45 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { KeyRound, Loader2, Mail, ShieldCheck, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-browser";
 
-const OWNER_EMAIL = "nuttakankhu@gmail.com";
+const DEFAULT_EMAIL = "nuttakankhu@gmail.com";
 
 export default function LoginPage() {
   const router = useRouter();
+  const [email, setEmail] = useState(DEFAULT_EMAIL);
   const [otp, setOtp] = useState("");
   const [emailSent, setEmailSent] = useState(false);
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState("");
 
-  async function sendOtp() {
+  useEffect(() => {
+    const saved = localStorage.getItem("admin_login_email");
+    if (saved) setEmail(saved);
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "unauthorized") {
+      setError("อีเมลนี้ยังไม่ได้รับสิทธิ์เข้าใช้งานระบบจัดการร้าน");
+    }
+  }, []);
+
+  async function sendOtp(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setError("กรุณากรอกอีเมลให้ถูกต้อง");
+      return;
+    }
+
     setSending(true);
     setError("");
 
     try {
+      localStorage.setItem("admin_login_email", cleanEmail);
       const { error: sendError } = await supabase.auth.signInWithOtp({
-        email: OWNER_EMAIL,
+        email: cleanEmail,
         options: {
           shouldCreateUser: false,
           emailRedirectTo: `${window.location.origin}/auth/callback`,
@@ -29,7 +47,7 @@ export default function LoginPage() {
       });
 
       if (sendError) {
-        setError("ส่งรหัสไม่สำเร็จ กรุณารอสักครู่แล้วลองใหม่");
+        setError("ส่งรหัสไม่สำเร็จ (ตรวจสอบว่าอีเมลนี้ถูกเพิ่มในระบบแล้ว หรือรอสักครู่แล้วลองใหม่)");
         return;
       }
 
@@ -46,17 +64,18 @@ export default function LoginPage() {
     event.preventDefault();
     if (!/^\d{6}$/.test(otp)) return;
 
+    const cleanEmail = email.trim().toLowerCase();
     setVerifying(true);
     setError("");
 
     try {
       const { data, error: verifyError } = await supabase.auth.verifyOtp({
-        email: OWNER_EMAIL,
+        email: cleanEmail,
         token: otp,
         type: "email",
       });
 
-      if (verifyError || data.user?.email?.toLowerCase() !== OWNER_EMAIL) {
+      if (verifyError || data.user?.email?.toLowerCase() !== cleanEmail) {
         await supabase.auth.signOut();
         setError("รหัสไม่ถูกต้องหรือหมดอายุ กรุณาใช้รหัสล่าสุดจากอีเมล");
         return;
@@ -72,55 +91,68 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#FDF2F8] p-4">
-      <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-rose-200/30 blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-pink-200/30 blur-3xl" />
-      </div>
-
+    <main className="relative flex min-h-screen items-center justify-center bg-[#FFF8FA] p-4 text-[#2C1E23]">
       <div className="relative w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-400 to-pink-500 shadow-lg shadow-rose-200/50">
-            <Sparkles size={28} className="text-white" />
+        <div className="mb-7 text-center">
+          <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FFF0F4] border border-[#FCD6DF] text-[#D4496B] shadow-2xs">
+            <Sparkles size={24} />
           </div>
-          <h1 className="text-2xl font-bold text-slate-800">Antoinette Nail</h1>
-          <p className="mt-1 text-sm text-slate-400">Digital Office</p>
+          <h1 className="text-xl font-semibold text-[#2C1E23]">Antoinette Nail</h1>
+          <p className="mt-1 text-xs text-[#825B66]">ระบบจัดการร้าน (Admin)</p>
         </div>
 
-        <section className="rounded-3xl border border-pink-100 bg-white p-7 shadow-xl shadow-rose-100/50">
-          <div className="mb-6 flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-rose-50">
-              <ShieldCheck size={18} className="text-rose-500" />
+        <section className="rounded-2xl border border-[#FAD4DF] bg-white p-6 shadow-2xs">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF0F4] border border-[#FCD6DF]">
+              <ShieldCheck size={18} className="text-[#D4496B]" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-700">เข้าสู่ระบบสำหรับเจ้าของร้าน</h2>
-              <p className="text-[11px] text-slate-400">ยืนยันด้วยรหัส 6 หลักจากอีเมล</p>
+              <h2 className="text-sm font-semibold text-[#2C1E23]">เข้าสู่ระบบเจ้าของร้าน</h2>
+              <p className="text-[11px] text-[#825B66]">ยืนยันด้วยรหัส 6 หลักจากอีเมล</p>
             </div>
           </div>
 
           {!emailSent ? (
-            <div>
-              <div className="rounded-2xl border border-pink-100 bg-pink-50/60 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">ส่งรหัสไปที่</p>
-                <p className="mt-1 break-all text-sm font-medium text-slate-700">{OWNER_EMAIL}</p>
+            <form onSubmit={sendOtp} className="space-y-4">
+              <div>
+                <label htmlFor="admin-email" className="mb-1.5 block text-xs font-medium text-[#2C1E23]">
+                  อีเมลผู้ดูแลระบบ
+                </label>
+                <div className="relative">
+                  <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#825B66]" />
+                  <input
+                    id="admin-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setError("");
+                    }}
+                    placeholder="name@example.com"
+                    className="w-full rounded-xl border border-[#FAD4DF] bg-[#FFF8FA] py-3 pl-9 pr-3.5 text-xs font-medium text-[#2C1E23] outline-none transition-all placeholder:text-[#B89DA4] focus:border-[#E86A82] focus:ring-1 focus:ring-[#E86A82]"
+                  />
+                </div>
               </div>
               <button
-                type="button"
-                onClick={sendOtp}
-                disabled={sending}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 py-3 font-bold text-white shadow-lg shadow-rose-200/50 transition-all disabled:cursor-not-allowed disabled:opacity-60"
+                type="submit"
+                disabled={sending || !email.trim()}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E86A82] py-3 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#D95770] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {sending ? <Loader2 size={18} className="animate-spin" /> : <Mail size={18} />}
+                {sending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />}
                 {sending ? "กำลังส่งรหัส..." : "ส่งรหัส 6 หลักทางอีเมล"}
               </button>
-            </div>
+            </form>
           ) : (
             <form onSubmit={verifyOtp}>
-              <label htmlFor="owner-otp" className="mb-2 block text-xs font-semibold text-slate-500">
+              <p className="mb-3 rounded-xl bg-[#FFF0F4] border border-[#FCD6DF] px-3 py-2 text-[11px] text-[#684550]">
+                ส่งรหัสไปที่: <strong className="text-[#2C1E23]">{email.trim().toLowerCase()}</strong>
+              </p>
+              <label htmlFor="owner-otp" className="mb-2 block text-xs font-medium text-[#2C1E23]">
                 รหัสยืนยัน 6 หลัก
               </label>
               <div className="relative">
-                <KeyRound size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-rose-400" />
+                <KeyRound size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#D4496B]" />
                 <input
                   id="owner-otp"
                   type="text"
@@ -134,42 +166,42 @@ export default function LoginPage() {
                     setError("");
                   }}
                   placeholder="000000"
-                  className="w-full rounded-xl border border-pink-200 bg-pink-50/50 py-3 pl-12 pr-4 text-center font-mono text-2xl tracking-[0.35em] text-slate-700 outline-none transition-all placeholder:text-slate-300 focus:border-transparent focus:ring-2 focus:ring-rose-400"
+                  className="w-full rounded-xl border border-[#FAD4DF] bg-[#FFF8FA] py-3 pl-11 pr-4 text-center font-mono text-2xl tracking-[0.35em] text-[#2C1E23] outline-none transition-all placeholder:text-[#D6BCC2] focus:border-[#E86A82] focus:ring-1 focus:ring-[#E86A82]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={verifying || otp.length !== 6}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-rose-400 to-pink-500 py-3 font-bold text-white shadow-lg shadow-rose-200/50 transition-all disabled:cursor-not-allowed disabled:opacity-50"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#E86A82] py-3 text-xs font-semibold text-white shadow-xs transition-all hover:bg-[#D95770] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {verifying ? <Loader2 size={18} className="animate-spin" /> : <ShieldCheck size={18} />}
+                {verifying ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
                 {verifying ? "กำลังตรวจสอบ..." : "ยืนยันและเข้าสู่หน้าจัดการ"}
               </button>
 
               <div className="mt-4 flex items-center justify-between gap-3 text-xs">
-                <button type="button" onClick={sendOtp} disabled={sending} className="font-medium text-rose-500 disabled:opacity-50">
+                <button type="button" onClick={() => sendOtp()} disabled={sending} className="font-medium text-[#D4496B] disabled:opacity-50">
                   {sending ? "กำลังส่ง..." : "ส่งรหัสใหม่"}
                 </button>
-                <button type="button" onClick={() => { setEmailSent(false); setOtp(""); setError(""); }} className="text-slate-400">
-                  ย้อนกลับ
+                <button type="button" onClick={() => { setEmailSent(false); setOtp(""); setError(""); }} className="text-[#825B66] hover:text-[#2C1E23]">
+                  เปลี่ยนอีเมล
                 </button>
               </div>
             </form>
           )}
 
           {error && (
-            <div className="mt-4 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-600">
+            <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs leading-5 text-rose-600">
               ⚠️ {error}
             </div>
           )}
 
-          <p className="mt-5 text-center text-[10px] leading-4 text-slate-400">
+          <p className="mt-5 text-center text-[10px] leading-4 text-[#825B66]">
             เมื่อเข้าสู่ระบบแล้ว อุปกรณ์นี้จะจำการเข้าสู่ระบบไว้สูงสุด 30 วัน
           </p>
         </section>
 
-        <p className="mt-6 text-center text-xs text-slate-300">© 2026 Antoinette Nail Studio</p>
+        <p className="mt-6 text-center text-xs text-[#B89DA4]">© 2026 Antoinette Nail</p>
       </div>
     </main>
   );
